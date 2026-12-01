@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import tempfile
+import traceback
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,21 +13,39 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from dotenv import load_dotenv
+STARTUP_ERRORS: list[str] = []
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception as exc:
+    STARTUP_ERRORS.append(f"dotenv: {exc}")
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.agents import (
-    DEFAULT_AGENT_PROMPTS,
-    execute_research_pipeline,
-    get_available_engines,
-)
-from app.tools import is_valid_key, run_scrape_webpage, run_tavily_search
-
-load_dotenv()
+try:
+    from app.agents import (
+        DEFAULT_AGENT_PROMPTS,
+        execute_research_pipeline,
+        get_available_engines,
+    )
+    from app.tools import is_valid_key, run_scrape_webpage, run_tavily_search
+except Exception as exc:
+    STARTUP_ERRORS.append(f"agents/tools import: {traceback.format_exc()}")
+    DEFAULT_AGENT_PROMPTS = {
+        "Orchestrator-01": "Decompose query.",
+        "Researcher-A": "Search web.",
+        "Validator-X": "Synthesize report.",
+    }
+    def is_valid_key(v): return bool(v)
+    def get_available_engines(k=None): return {"google_configured": False, "openai_configured": False, "tavily_configured": False, "live_ready": False, "default_engine": "demo"}
+    async def execute_research_pipeline(*args, **kwargs): raise RuntimeError("; ".join(STARTUP_ERRORS))
+    def run_scrape_webpage(*args, **kwargs): return {"ok": False, "error": "Module import failed"}
+    def run_tavily_search(*args, **kwargs): return {"ok": False, "error": "Module import failed"}
 
 STATIC_DIR = BASE_DIR / "static"
 
@@ -52,7 +71,10 @@ app.add_middleware(
 )
 
 if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    try:
+        app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    except Exception as exc:
+        STARTUP_ERRORS.append(f"static mount: {exc}")
 
 # Runtime state
 RUNTIME_PROMPTS: dict[str, str] = dict(DEFAULT_AGENT_PROMPTS)
@@ -144,6 +166,7 @@ def health():
         "status": "online",
         "version": "2026.2",
         "serverless": IS_SERVERLESS,
+        "startup_errors": STARTUP_ERRORS,
         "engines": engines,
         "masked_keys": {
             "google": _mask_key(os.getenv("GOOGLE_API_KEY")),
