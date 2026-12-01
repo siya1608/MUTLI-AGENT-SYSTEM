@@ -47,7 +47,8 @@ except Exception as exc:
     def run_scrape_webpage(*args, **kwargs): return {"ok": False, "error": "Module import failed"}
     def run_tavily_search(*args, **kwargs): return {"ok": False, "error": "Module import failed"}
 
-STATIC_DIR = BASE_DIR / "static"
+PUBLIC_DIR = BASE_DIR / "public"
+STATIC_DIR = PUBLIC_DIR / "static"
 
 # On Vercel/serverless filesystems (/var/task is read-only), persist ephemeral data under /tmp
 IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
@@ -146,7 +147,7 @@ class ToolTestRequest(BaseModel):
 
 @app.get("/")
 def read_root():
-    html_path = BASE_DIR / "code.html"
+    html_path = PUBLIC_DIR / "index.html"
     if not html_path.exists():
         raise HTTPException(status_code=404, detail="Dashboard HTML not found.")
     return FileResponse(str(html_path), media_type="text/html")
