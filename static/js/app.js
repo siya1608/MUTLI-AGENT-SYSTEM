@@ -1,4 +1,41 @@
 (() => {
+  const STORAGE_MISSIONS_KEY = 'midnight_missions_v1';
+  const STORAGE_PROMPTS_KEY = 'midnight_prompts_v1';
+  const SESSION_KEYS_STORAGE = 'midnight_session_keys_v1';
+
+  function getSessionKeys() {
+    try {
+      return JSON.parse(sessionStorage.getItem(SESSION_KEYS_STORAGE) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function getSavedPrompts() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_PROMPTS_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function getLocalMissions() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_MISSIONS_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalMissions(missions) {
+    try {
+      localStorage.setItem(STORAGE_MISSIONS_KEY, JSON.stringify((missions || []).slice(0, 30)));
+    } catch {
+      // ignore quota errors
+    }
+  }
+
   // ─── State ────────────────────────────────────────────────────────────────
   const state = {
     activeView: 'dashboard',
@@ -316,6 +353,7 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompts }),
     });
+    localStorage.setItem(STORAGE_PROMPTS_KEY, JSON.stringify(prompts));
     if (res.ok) {
       await fetchAgents();
       showToast('Agent system prompts updated for next mission.', 'success');
@@ -323,6 +361,7 @@
   });
 
   $('btn-reset-prompts')?.addEventListener('click', async () => {
+    localStorage.removeItem(STORAGE_PROMPTS_KEY);
     const res = await fetch('/api/agents/prompts/reset', { method: 'POST' });
     if (res.ok) {
       await fetchAgents();
@@ -341,10 +380,11 @@
     out.classList.remove('hidden');
     out.textContent = `Executing ${tool}…`;
     try {
+      const keys = getSessionKeys();
       const res = await fetch('/api/tools/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tool, input }),
+        body: JSON.stringify({ tool, input, tavily_api_key: keys.tavily || null }),
       });
       const data = await res.json();
       out.textContent = JSON.stringify(data, null, 2);
@@ -657,6 +697,8 @@
     window.MidnightVisuals?.pulseEdge('edge-input-orch', '#818cf8');
 
     try {
+      const sessionKeys = getSessionKeys();
+      const savedPrompts = getSavedPrompts();
       const response = await fetch('/api/research', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -667,6 +709,8 @@
           enable_scraping,
           strict_citations,
           temperature,
+          api_keys: Object.keys(sessionKeys).length ? sessionKeys : null,
+          prompts: Object.keys(savedPrompts).length ? savedPrompts : null,
         }),
       });
 
@@ -767,6 +811,11 @@
             state.currentMission.report = finalMd;
             $('subtab-report').innerHTML = marked.parse(finalMd);
 
+            if (data?.mission) {
+              const existing = getLocalMissions().filter((m) => m.id !== data.mission.id);
+              saveLocalMissions([data.mission, ...existing]);
+            }
+
             setPipelineStep('step-validator', 'done');
             setPipelineStep('step-synthesis', 'done');
             window.MidnightVisuals?.setSphereState('complete');
@@ -853,9 +902,20 @@
     try {
       const res = await fetch('/api/missions');
       const data = await res.json();
-      state.missions = data.missions || [];
+      const remote = data.missions || [];
+      const local = getLocalMissions();
+      const mergedMap = new Map();
+      for (const m of [...remote, ...local]) {
+        if (m && m.id && !mergedMap.has(m.id)) mergedMap.set(m.id, m);
+      }
+      state.missions = Array.from(mergedMap.values()).sort(
+        (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+      );
+      saveLocalMissions(state.missions);
       renderArchiveList();
     } catch (err) {
+      state.missions = getLocalMissions();
+      renderArchiveList();
       console.error('Failed to fetch missions:', err);
     }
   }
@@ -932,6 +992,7 @@
   $('btn-archive-delete')?.addEventListener('click', async () => {
     if (!state.selectedMissionId) return;
     await fetch(`/api/missions/${state.selectedMissionId}`, { method: 'DELETE' });
+    saveLocalMissions(getLocalMissions().filter((m) => m.id !== state.selectedMissionId));
     state.selectedMissionId = null;
     $('archive-detail-empty').classList.remove('hidden');
     $('archive-detail-body').classList.add('hidden');
@@ -942,6 +1003,7 @@
 
   $('btn-clear-missions')?.addEventListener('click', async () => {
     await fetch('/api/missions', { method: 'DELETE' });
+    saveLocalMissions([]);
     state.selectedMissionId = null;
     $('archive-detail-empty').classList.remove('hidden');
     $('archive-detail-body').classList.add('hidden');
@@ -1008,9 +1070,20 @@
     const g = $('input-google-key').value.trim();
     const o = $('input-openai-key').value.trim();
     const t = $('input-tavily-key').value.trim();
-    if (g) payload.google_api_key = g;
-    if (o) payload.openai_api_key = o;
-    if (t) payload.tavily_api_key = t;
+    const sessionKeys = getSessionKeys();
+    if (g) {
+      payload.google_api_key = g;
+      sessionKeys.google = g;
+    }
+    if (o) {
+      payload.openai_api_key = o;
+      sessionKeys.openai = o;
+    }
+    if (t) {
+      payload.tavily_api_key = t;
+      sessionKeys.tavily = t;
+    }
+    sessionStorage.setItem(SESSION_KEYS_STORAGE, JSON.stringify(sessionKeys));
 
     const res = await fetch('/api/settings', {
       method: 'POST',

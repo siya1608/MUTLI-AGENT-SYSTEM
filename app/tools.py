@@ -22,9 +22,14 @@ def extract_domain(url: str) -> str:
         return "web"
 
 
-def run_tavily_search(query: str, max_results: int = 5, search_depth: str = "advanced") -> dict:
+def run_tavily_search(
+    query: str,
+    max_results: int = 5,
+    search_depth: str = "advanced",
+    api_key: str | None = None,
+) -> dict:
     """Execute a Tavily search and return structured results + metadata."""
-    tavily_api_key = os.getenv("TAVILY_API_KEY")
+    tavily_api_key = api_key if is_valid_key(api_key) else os.getenv("TAVILY_API_KEY")
     if not is_valid_key(tavily_api_key):
         return {
             "ok": False,

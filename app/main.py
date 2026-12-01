@@ -1,7 +1,7 @@
 import asyncio
 import json
 import os
-import time
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,9 +25,16 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+# On Vercel/serverless filesystems (/var/task is read-only), persist ephemeral data under /tmp
+IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+DATA_DIR = Path(tempfile.gettempdir()) / "midnight-os-data" if IS_SERVERLESS else BASE_DIR / "data"
+try:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    DATA_DIR = Path(tempfile.gettempdir()) / "midnight-os-data"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 MISSIONS_FILE = DATA_DIR / "missions.json"
 
 app = FastAPI(title="Midnight OS Multi-Agent Research System", version="2026.2")
@@ -40,7 +47,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Runtime state
 RUNTIME_PROMPTS: dict[str, str] = dict(DEFAULT_AGENT_PROMPTS)
@@ -75,7 +83,7 @@ def _save_missions(missions: list[dict[str, Any]]) -> None:
     try:
         with open(MISSIONS_FILE, "w", encoding="utf-8") as f:
             json.dump(missions[:50], f, indent=2)
-    except Exception:
+    except OSError:
         pass
 
 
@@ -89,6 +97,8 @@ class ResearchRequest(BaseModel):
     enable_scraping: bool = True
     strict_citations: bool = True
     temperature: float = 0.2
+    api_keys: dict[str, str] | None = None
+    prompts: dict[str, str] | None = None
 
 
 class SettingsUpdateRequest(BaseModel):
@@ -105,11 +115,15 @@ class PromptsUpdateRequest(BaseModel):
 class ToolTestRequest(BaseModel):
     tool: str
     input: str
+    tavily_api_key: str | None = None
 
 
 @app.get("/")
 def read_root():
-    return FileResponse(str(BASE_DIR / "code.html"))
+    html_path = BASE_DIR / "code.html"
+    if not html_path.exists():
+        raise HTTPException(status_code=404, detail="Dashboard HTML not found.")
+    return FileResponse(str(html_path), media_type="text/html")
 
 
 @app.get("/api/health")
@@ -125,6 +139,7 @@ def health():
     return {
         "status": "online",
         "version": "2026.2",
+        "serverless": IS_SERVERLESS,
         "engines": engines,
         "masked_keys": {
             "google": _mask_key(os.getenv("GOOGLE_API_KEY")),
@@ -155,24 +170,31 @@ def update_settings(payload: SettingsUpdateRequest):
             else:
                 os.environ.pop(env_key, None)
 
-    if payload.persist_env:
-        env_path = BASE_DIR / ".env"
-        existing: dict[str, str] = {}
-        if env_path.exists():
-            for line in env_path.read_text(encoding="utf-8").splitlines():
-                if "=" in line and not line.strip().startswith("#"):
-                    k, v = line.split("=", 1)
-                    existing[k.strip()] = v.strip()
-        for env_key in ("GOOGLE_API_KEY", "OPENAI_API_KEY", "TAVILY_API_KEY"):
-            val = os.getenv(env_key)
-            if val:
-                existing[env_key] = val
-            elif env_key in existing:
-                existing.pop(env_key, None)
-        env_content = "\n".join(f"{k}={v}" for k, v in existing.items()) + "\n"
-        env_path.write_text(env_content, encoding="utf-8")
+    env_persisted = False
+    if payload.persist_env and not IS_SERVERLESS:
+        try:
+            env_path = BASE_DIR / ".env"
+            existing: dict[str, str] = {}
+            if env_path.exists():
+                for line in env_path.read_text(encoding="utf-8").splitlines():
+                    if "=" in line and not line.strip().startswith("#"):
+                        k, v = line.split("=", 1)
+                        existing[k.strip()] = v.strip()
+            for env_key in ("GOOGLE_API_KEY", "OPENAI_API_KEY", "TAVILY_API_KEY"):
+                val = os.getenv(env_key)
+                if val:
+                    existing[env_key] = val
+                elif env_key in existing:
+                    existing.pop(env_key, None)
+            env_content = "\n".join(f"{k}={v}" for k, v in existing.items()) + "\n"
+            env_path.write_text(env_content, encoding="utf-8")
+            env_persisted = True
+        except OSError:
+            env_persisted = False
 
-    return health()
+    res = health()
+    res["env_persisted"] = env_persisted
+    return res
 
 
 @app.get("/api/agents")
@@ -241,7 +263,9 @@ async def test_tool(payload: ToolTestRequest):
     if not inp:
         raise HTTPException(status_code=400, detail="Tool input is required.")
     if tool_name == "tavily_search":
-        res = await asyncio.to_thread(run_tavily_search, inp, 4)
+        res = await asyncio.to_thread(
+            run_tavily_search, inp, 4, "advanced", payload.tavily_api_key
+        )
         return res
     if tool_name == "scrape_webpage":
         res = await asyncio.to_thread(run_scrape_webpage, inp, 3500)
@@ -287,7 +311,7 @@ async def research(payload: ResearchRequest, request: Request):
         event_queue: asyncio.Queue = asyncio.Queue()
         collected_logs: list[dict[str, Any]] = []
         collected_sources: list[dict[str, Any]] = []
-        final_payload: dict[str, Any] = {}
+        effective_prompts = {**RUNTIME_PROMPTS, **(payload.prompts or {})}
 
         async def run_pipeline():
             try:
@@ -309,7 +333,8 @@ async def research(payload: ResearchRequest, request: Request):
                     enable_scraping=payload.enable_scraping,
                     strict_citations=payload.strict_citations,
                     temperature=payload.temperature,
-                    custom_prompts=dict(RUNTIME_PROMPTS),
+                    custom_prompts=effective_prompts,
+                    api_keys=payload.api_keys,
                 )
                 RUNTIME_STATS["tasks_routed"] += 1
                 RUNTIME_STATS["queries_executed"] += len(result.get("sub_queries", [1]))
@@ -378,6 +403,7 @@ async def research(payload: ResearchRequest, request: Request):
                     }
                     MISSIONS_CACHE.insert(0, final_payload)
                     _save_missions(MISSIONS_CACHE)
+                    event["data"]["mission"] = final_payload
 
                 yield f"data: {json.dumps(event)}\n\n"
         except asyncio.CancelledError:

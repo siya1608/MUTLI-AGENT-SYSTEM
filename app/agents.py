@@ -35,10 +35,18 @@ def utc_timestamp() -> str:
     return datetime.now(timezone.utc).strftime("%H:%M:%S")
 
 
-def get_available_engines() -> dict[str, Any]:
-    google_ok = is_valid_key(os.getenv("GOOGLE_API_KEY"))
-    openai_ok = is_valid_key(os.getenv("OPENAI_API_KEY"))
-    tavily_ok = is_valid_key(os.getenv("TAVILY_API_KEY"))
+def _resolve_key(override: str | None, env_name: str) -> str | None:
+    if is_valid_key(override):
+        return override.strip()
+    env_val = os.getenv(env_name)
+    return env_val.strip() if is_valid_key(env_val) else None
+
+
+def get_available_engines(api_keys: dict[str, str] | None = None) -> dict[str, Any]:
+    keys = api_keys or {}
+    google_ok = bool(_resolve_key(keys.get("google"), "GOOGLE_API_KEY"))
+    openai_ok = bool(_resolve_key(keys.get("openai"), "OPENAI_API_KEY"))
+    tavily_ok = bool(_resolve_key(keys.get("tavily"), "TAVILY_API_KEY"))
     return {
         "google_configured": google_ok,
         "openai_configured": openai_ok,
@@ -48,9 +56,12 @@ def get_available_engines() -> dict[str, Any]:
     }
 
 
-def resolve_engine(requested_engine: str | None) -> tuple[str, str]:
+def resolve_engine(
+    requested_engine: str | None,
+    api_keys: dict[str, str] | None = None,
+) -> tuple[str, str]:
     """Return (provider, model_name) where provider is 'gemini', 'openai', or 'demo'."""
-    status = get_available_engines()
+    status = get_available_engines(api_keys)
     req = (requested_engine or "auto").lower().strip()
 
     if req == "demo":
@@ -68,7 +79,6 @@ def resolve_engine(requested_engine: str | None) -> tuple[str, str]:
         model = "gpt-4o" if req == "gpt-4o" else "gpt-4o-mini"
         return "openai", model
 
-    # auto
     if status["google_configured"]:
         return "gemini", "gemini-2.5-flash"
     if status["openai_configured"]:
@@ -83,13 +93,16 @@ async def call_llm(
     user_prompt: str,
     temperature: float = 0.2,
     on_token=None,
+    api_keys: dict[str, str] | None = None,
 ) -> str:
     """Invoke Gemini or OpenAI asynchronously, optionally streaming tokens."""
+    keys = api_keys or {}
     if provider == "gemini":
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY", "").strip())
+        g_key = _resolve_key(keys.get("google"), "GOOGLE_API_KEY") or ""
+        client = genai.Client(api_key=g_key)
 
         def _sync_gemini() -> str:
             config = types.GenerateContentConfig(
@@ -114,7 +127,8 @@ async def call_llm(
     if provider == "openai":
         from openai import AsyncOpenAI
 
-        client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", "").strip())
+        o_key = _resolve_key(keys.get("openai"), "OPENAI_API_KEY") or ""
+        client = AsyncOpenAI(api_key=o_key)
         if on_token:
             stream = await client.chat.completions.create(
                 model=model_name,
@@ -269,15 +283,18 @@ async def execute_research_pipeline(
     strict_citations: bool = True,
     temperature: float = 0.2,
     custom_prompts: dict[str, str] | None = None,
+    api_keys: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Execute the LCEL multi-agent pipeline and emit structured real-time events."""
     started_at = time.perf_counter()
     depth_key = depth if depth in DEPTH_CONFIG else "standard"
     cfg = DEPTH_CONFIG[depth_key]
     prompts = {**DEFAULT_AGENT_PROMPTS, **(custom_prompts or {})}
+    keys = api_keys or {}
 
-    provider, model_name = resolve_engine(engine)
-    status = get_available_engines()
+    provider, model_name = resolve_engine(engine, keys)
+    status = get_available_engines(keys)
+    tavily_key = _resolve_key(keys.get("tavily"), "TAVILY_API_KEY")
     if provider != "demo" and not status["tavily_configured"]:
         raise ValueError(
             "TAVILY_API_KEY is required for live web search. Add it in System Settings or select Simulation Mode."
@@ -300,7 +317,6 @@ async def execute_research_pipeline(
         }
         await event_queue.put(payload)
 
-    # ─── Stage 1: Orchestrator-01 (LCEL Runnable) ─────────────────────────────
     async def orchestrate_step(state: dict[str, Any]) -> dict[str, Any]:
         await emit(
             "stage",
@@ -319,32 +335,32 @@ async def execute_research_pipeline(
 
         sub_queries = [state["query"]]
         if provider == "demo":
-            await asyncio.sleep(0.45)
+            await asyncio.sleep(0.35)
             if cfg["max_queries"] >= 2:
                 sub_queries.append(f"{state['query']} benchmarks architecture 2026")
             if cfg["max_queries"] >= 3:
                 sub_queries.append(f"{state['query']} limitations challenges analysis")
-        else:
-            if cfg["max_queries"] > 1:
-                try:
-                    plan_text = await call_llm(
-                        provider,
-                        model_name,
-                        prompts["Orchestrator-01"]
-                        + " Return ONLY a JSON array of concise web search query strings, no markdown fences.",
-                        f"Generate {cfg['max_queries']} distinct high-signal web search queries for: {state['query']}",
-                        temperature=0.1,
-                    )
-                    cleaned = plan_text.strip().strip("`")
-                    if cleaned.startswith("json"):
-                        cleaned = cleaned[4:].strip()
-                    parsed = json.loads(cleaned)
-                    if isinstance(parsed, list):
-                        candidates = [str(q).strip() for q in parsed if str(q).strip()]
-                        if candidates:
-                            sub_queries = candidates[: cfg["max_queries"]]
-                except Exception:
-                    sub_queries = [state["query"]]
+        elif cfg["max_queries"] > 1:
+            try:
+                plan_text = await call_llm(
+                    provider,
+                    model_name,
+                    prompts["Orchestrator-01"]
+                    + " Return ONLY a JSON array of concise web search query strings, no markdown fences.",
+                    f"Generate {cfg['max_queries']} distinct high-signal web search queries for: {state['query']}",
+                    temperature=0.1,
+                    api_keys=keys,
+                )
+                cleaned = plan_text.strip().strip("`")
+                if cleaned.startswith("json"):
+                    cleaned = cleaned[4:].strip()
+                parsed = json.loads(cleaned)
+                if isinstance(parsed, list):
+                    candidates = [str(q).strip() for q in parsed if str(q).strip()]
+                    if candidates:
+                        sub_queries = candidates[: cfg["max_queries"]]
+            except Exception:
+                sub_queries = [state["query"]]
 
         await emit(
             "agent_status",
@@ -360,7 +376,6 @@ async def execute_research_pipeline(
         )
         return {**state, "sub_queries": sub_queries}
 
-    # ─── Stage 2: Researcher-A (LCEL Runnable) ────────────────────────────────
     async def research_step(state: dict[str, Any]) -> dict[str, Any]:
         await emit(
             "stage",
@@ -390,7 +405,7 @@ async def execute_research_pipeline(
                     level="info",
                     data={"tool": "tavily", "query": sq, "node": "tavily"},
                 )
-                await asyncio.sleep(0.55)
+                await asyncio.sleep(0.4)
                 if q_idx == 0:
                     demo_sources = _build_demo_sources(state["query"], cfg["max_results"])
                     for src in demo_sources:
@@ -414,7 +429,7 @@ async def execute_research_pipeline(
                         level="info",
                         data={"tool": "bs4", "url": src["url"], "node": "bs4"},
                     )
-                    await asyncio.sleep(0.45)
+                    await asyncio.sleep(0.35)
                     src["status"] = "scraped"
                     src["chars"] = 4200
                     scraped_payloads.append({"url": src["url"], "title": src["title"], "content": src["content"]})
@@ -435,7 +450,9 @@ async def execute_research_pipeline(
                     level="info",
                     data={"tool": "tavily", "query": sq, "node": "tavily"},
                 )
-                search_res = await asyncio.to_thread(run_tavily_search, sq, per_query)
+                search_res = await asyncio.to_thread(
+                    run_tavily_search, sq, per_query, "advanced", tavily_key
+                )
                 if not search_res["ok"]:
                     await emit(
                         "log",
@@ -511,7 +528,6 @@ async def execute_research_pipeline(
         )
         return {**state, "sources": all_sources, "scraped_payloads": scraped_payloads}
 
-    # ─── Stage 3: Validator-X Synthesis (LCEL Runnable) ───────────────────────
     async def validate_step(state: dict[str, Any]) -> dict[str, Any]:
         await emit(
             "stage",
@@ -533,7 +549,7 @@ async def execute_research_pipeline(
 
         if provider == "demo":
             report = _build_demo_report(state["query"], sources, depth_key, len(scraped))
-            chunk_size = 64
+            chunk_size = 72
             for i in range(0, len(report), chunk_size):
                 await emit(
                     "token",
@@ -542,7 +558,7 @@ async def execute_research_pipeline(
                     level="info",
                     data={"chunk": report[i : i + chunk_size]},
                 )
-                await asyncio.sleep(0.018)
+                await asyncio.sleep(0.014)
         else:
             if not sources:
                 raise ValueError("Researcher-A found 0 web sources for this query. Check Tavily API key or query phrasing.")
@@ -585,6 +601,7 @@ async def execute_research_pipeline(
                 synth_user,
                 temperature=temperature,
                 on_token=_on_tok,
+                api_keys=keys,
             )
 
         elapsed_ms = int((time.perf_counter() - started_at) * 1000)
@@ -603,7 +620,6 @@ async def execute_research_pipeline(
             "model": model_name,
         }
 
-    # Compose LCEL Runnable chain
     lcel_pipeline = (
         RunnableLambda(orchestrate_step)
         | RunnableLambda(research_step)
