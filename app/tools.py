@@ -2,7 +2,6 @@ import os
 from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
-from langchain_core.tools import tool
 
 
 def is_valid_key(value: str | None) -> bool:
@@ -109,7 +108,6 @@ def run_scrape_webpage(url: str, max_chars: int = 5000) -> dict:
         }
 
 
-@tool
 def tavily_search(query: str) -> list:
     """Search the web for queries using Tavily. Returns a list of dictionaries with 'title', 'url', and 'content'."""
     res = run_tavily_search(query, max_results=5)
@@ -118,7 +116,6 @@ def tavily_search(query: str) -> list:
     return [{"title": r["title"], "url": r["url"], "content": r["content"]} for r in res["results"]]
 
 
-@tool
 def scrape_webpage(url: str) -> str:
     """Scrape a webpage given its URL using BeautifulSoup and extract readable text."""
     res = run_scrape_webpage(url)

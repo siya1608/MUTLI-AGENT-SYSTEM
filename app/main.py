@@ -1,11 +1,16 @@
 import asyncio
 import json
 import os
+import sys
 import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
@@ -23,7 +28,6 @@ from app.tools import is_valid_key, run_scrape_webpage, run_tavily_search
 
 load_dotenv()
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
 
 # On Vercel/serverless filesystems (/var/task is read-only), persist ephemeral data under /tmp

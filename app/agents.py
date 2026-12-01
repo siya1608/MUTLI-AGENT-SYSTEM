@@ -5,8 +5,6 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from langchain_core.runnables import RunnableLambda
-
 from app.tools import is_valid_key, run_scrape_webpage, run_tavily_search
 
 DEFAULT_AGENT_PROMPTS = {
@@ -619,6 +617,8 @@ async def execute_research_pipeline(
             "provider": provider,
             "model": model_name,
         }
+
+    from langchain_core.runnables import RunnableLambda
 
     lcel_pipeline = (
         RunnableLambda(orchestrate_step)
