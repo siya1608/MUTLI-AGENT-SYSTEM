@@ -1,983 +1,871 @@
 <!DOCTYPE html>
 <html class="dark" lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Midnight OS | Multiagent Research Network</title>
-<meta name="description" content="Premium multiagent AI research orchestration platform with real-time neural intelligence."/>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet"/>
-<script id="tailwind-config">
-  tailwind.config = {
-    darkMode: "class",
-    theme: {
-      extend: {
-        colors: {
-          "primary":           "#6366f1",
-          "primary-bright":    "#818cf8",
-          "primary-deep":      "#4338ca",
-          "primary-glow":      "#c7d2fe",
-          "primary-dim":       "#831843",
-          "on-primary":        "#1a0010",
-          "primary-container": "#9d174d",
-          "secondary":         "#38bdf8",
-          "secondary-bright":  "#0ea5e9",
-          "tertiary":          "#38bdf8",
-          "tertiary-soft":     "#7dd3fc",
-          "surface":           "#0b1120",
-          "surface-container": "#111827",
-          "surface-container-high": "#1e2433",
-          "surface-container-highest": "#252d3d",
-          "surface-dim":       "#060c18",
-          "surface-bright":    "#1e2433",
-          "on-surface":        "#e2e8f0",
-          "on-surface-variant":"#94a3b8",
-          "outline":           "#475569",
-          "outline-variant":   "#1e2d45",
-          "background":        "#0b1120",
-          "on-background":     "#e2e8f0",
-          "error":             "#fca5a5",
-          "surface-variant":   "#1e2d45",
-          "inverse-surface":   "#e2e8f0",
-          "inverse-on-surface":"#1e2d45"
-        },
-        borderRadius: {
-          "DEFAULT": "0.125rem",
-          "lg": "0.5rem",
-          "xl": "1rem",
-          "2xl": "1.5rem",
-          "full": "9999px",
-          "vision": "24px"
-        },
-        fontFamily: {
-          "sans": ["Geist", "sans-serif"],
-          "mono": ["Geist Mono", "monospace"]
-        },
-        boxShadow: {
-          "glow-accent": "0 0 20px rgba(99, 102, 241, 0.4)",
-          "glow-accent-lg": "0 0 40px rgba(99, 102, 241, 0.3)",
-          "glow-purple": "0 0 20px rgba(192, 132, 252, 0.5)",
-        }
-      }
-    }
-  }
-</script>
-<style>
-  * { box-sizing: border-box; }
-
-  body {
-    background: #060c18;
-    color: #e2e8f0;
-    font-family: 'Geist', sans-serif;
-    letter-spacing: 0.01em;
-    overflow-x: hidden;
-    min-height: 100vh;
-  }
-
-  /* ─── Scrollbar ─────────────────────────────── */
-  ::-webkit-scrollbar { width: 5px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.25); border-radius: 99px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(99,102,241,0.4); }
-
-  /* ─── Aurora BG ──────────────────────────────── */
-  #aurora-bg {
-    position: fixed; top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: -10;
-  }
-
-  /* ─── Glassmorphism ──────────────────────────── */
-  .glass {
-    background: rgba(30, 8, 40, 0.45);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(244, 114, 182, 0.12);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.05);
-  }
-
-  .glass-bright {
-    background: rgba(40, 12, 55, 0.55);
-    backdrop-filter: blur(32px) saturate(200%);
-    -webkit-backdrop-filter: blur(32px) saturate(200%);
-    border: 1px solid rgba(244, 114, 182, 0.18);
-    box-shadow: 0 4px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
-  }
-
-  /* ─── Liquid Card ────────────────────────────── */
-  .liquid-card {
-    background: linear-gradient(135deg, rgba(99,102,241,0.06) 0%, rgba(99,102,241,0.02) 50%, rgba(30,41,59,0.03) 100%);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(244, 114, 182, 0.14);
-    border-radius: 28px;
-    transition: transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275), box-shadow 0.4s ease;
-  }
-  .liquid-card:hover {
-    transform: scale(1.015);
-    box-shadow: 0 16px 48px -8px rgba(99,102,241,0.2), 0 0 0 1px rgba(99,102,241,0.18);
-  }
-
-  /* ─── Glow Pulse ────────────────────────────── */
-  .glow-accent { box-shadow: 0 0 20px rgba(99,102,241,0.4); }
-
-  /* ─── Primary Button ──────────────────────── */
-  .btn-primary {
-    background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
-    color: #fff;
-    font-weight: 700;
-    border-radius: 9999px;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 16px rgba(99,102,241,0.35);
-    position: relative;
-    overflow: hidden;
-  }
-  .btn-primary::before {
-    content: '';
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 100%);
-    pointer-events: none;
-  }
-  .btn-primary:hover {
-    transform: scale(1.04) translateY(-2px);
-    box-shadow: 0 8px 28px rgba(99,102,241,0.5);
-  }
-  .btn-primary:active {
-    transform: scale(0.98);
-  }
-
-  /* ─── Neural Lines ────────────────────────── */
-  .neural-line {
-    stroke-dasharray: 8 4;
-    animation: flow 20s linear infinite;
-  }
-  @keyframes flow {
-    to { stroke-dashoffset: -600; }
-  }
-
-
-
-
-
-  /* ─── Metric Pill ─────────────────────────── */
-  .metric-pill {
-    background: rgba(99,102,241,0.08);
-    border: 1px solid rgba(99,102,241,0.18);
-    backdrop-filter: blur(12px);
-    border-radius: 9999px;
-    transition: all 0.3s ease;
-  }
-  .metric-pill:hover {
-    background: rgba(99,102,241,0.14);
-    box-shadow: 0 0 12px rgba(99,102,241,0.2);
-  }
-
-  /* ─── Status Badge ────────────────────────── */
-  .badge-active  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3);  }
-  .badge-process { background: rgba(99,102,241,0.12); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.3); }
-  .badge-standby { background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid rgba(255,255,255,0.12); }
-
-  /* ─── Terminal ────────────────────────────── */
-  .terminal-scroll::-webkit-scrollbar { width: 3px; }
-  .terminal-scroll::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.25); border-radius: 99px; }
-
-  /* ─── Progress Bars ──────────────────────── */
-  .progress-bar {
-    background: linear-gradient(90deg, #4338ca, #6366f1);
-    border-radius: 9999px;
-    transition: width 1.5s cubic-bezier(0.4,0,0.2,1);
-  }
-  .progress-bar-secondary {
-    background: linear-gradient(90deg, #0369a1, #0ea5e9);
-    border-radius: 9999px;
-  }
-  .progress-bar-tertiary {
-    background: linear-gradient(90deg, #065f46, #10b981);
-    border-radius: 9999px;
-  }
-
-  /* ─── Input Focus ─────────────────────────── */
-  input:focus, textarea:focus, select:focus {
-    outline: none;
-    border-color: rgba(99,102,241,0.5) !important;
-    box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
-  }
-
-  /* ─── Sidebar Nav Active ──────────────────── */
-  .nav-active {
-    background: rgba(99,102,241,0.15);
-    border: 1px solid rgba(99,102,241,0.25);
-    color: #a5b4fc;
-    box-shadow: 0 4px 12px rgba(99,102,241,0.1);
-  }
-
-  /* ─── Section Divider ───────────────────────── */
-  .divider-neutral { border-color: rgba(255,255,255,0.08); }
-
-  /* ─── Agent Icon Container ─────────────────── */
-  .agent-icon {
-    background: rgba(99,102,241,0.1);
-    border: 1px solid rgba(99,102,241,0.2);
-  }
-
-  /* ─── Modal Overlay ────────────────────────── */
-  .modal-overlay {
-    background: rgba(7,3,11,0.85);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
-
-  /* ─── Typing Cursor ────────────────────────── */
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
-  .cursor { animation: blink 1s step-end infinite; }
-
-
-</style>
-</head>
-<body>
-<canvas id="aurora-bg"></canvas>
-
-<!-- ═══════════════ LAYOUT ═══════════════ -->
-<div class="flex h-screen overflow-hidden p-4 gap-4">
-
-  <!-- ─── Sidebar ─── -->
-  <aside class="w-68 glass rounded-vision flex flex-col p-5 z-40 shrink-0" style="width:272px">
-    <!-- Logo -->
-    <div class="mb-8 px-2">
-      <div class="flex items-center gap-3 mb-1">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center shadow-lg">
-          <span class="material-symbols-outlined text-white text-sm" style="font-size:16px">hub</span>
-        </div>
-        <h1 class="text-xl font-bold font-bold tracking-tight text-white">Midnight OS</h1>
-      </div>
-      <p class="text-[10px] text-on-surface-variant/50 font-mono uppercase tracking-[0.2em] pl-11">Flagship AI · v2026</p>
-    </div>
-
-    <!-- Navigation -->
-    <nav class="flex-1 space-y-1.5">
-      <a id="nav-dashboard" href="#"
-         class="nav-active flex items-center gap-3.5 p-3 rounded-xl transition-all duration-200">
-        <span class="material-symbols-outlined text-primary" style="font-size:20px">dashboard</span>
-        <span class="font-semibold text-sm">Dashboard</span>
-      </a>
-      <a id="nav-agents" href="#"
-         class="flex items-center gap-3.5 p-3 rounded-xl hover:bg-white/5 text-on-surface-variant transition-all duration-200">
-        <span class="material-symbols-outlined" style="font-size:20px">smart_toy</span>
-        <span class="text-sm">Agents</span>
-      </a>
-      <a id="nav-workflows" href="#"
-         class="flex items-center gap-3.5 p-3 rounded-xl hover:bg-white/5 text-on-surface-variant transition-all duration-200">
-        <span class="material-symbols-outlined" style="font-size:20px">account_tree</span>
-        <span class="text-sm">Workflows</span>
-      </a>
-      <a id="nav-intelligence" href="#"
-         class="flex items-center gap-3.5 p-3 rounded-xl hover:bg-white/5 text-on-surface-variant transition-all duration-200">
-        <span class="material-symbols-outlined" style="font-size:20px">analytics</span>
-        <span class="text-sm">Intelligence</span>
-      </a>
-    </nav>
-
-    <!-- Bottom actions -->
-    <div class="mt-auto space-y-4">
-      <button id="btn-deploy-agent"
-              class="btn-primary w-full py-3.5 px-5 flex items-center justify-center gap-2 text-sm">
-        <span class="material-symbols-outlined" style="font-size:18px">bolt</span>
-        Deploy New Agent
-      </button>
-
-      <!-- Status bar -->
-      <div class="pt-4 border-t divider-neutral flex items-center justify-between px-1">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#34d399]"></span>
-          <span class="text-[11px] font-mono text-on-surface-variant/60">ONLINE · 99.9% SLA</span>
-        </div>
-        <span class="text-[11px] font-mono text-primary/60" id="live-time">--:--:--</span>
-      </div>
-    </div>
-  </aside>
-
-  <!-- ─── Main Content ─── -->
-  <main class="flex-1 flex flex-col gap-4 overflow-y-auto pr-1">
-
-    <!-- Top Bar -->
-    <header class="glass rounded-full h-14 flex items-center px-6 justify-between sticky top-0 z-50 shadow-xl"
-            style="box-shadow: 0 4px 24px rgba(0,0,0,0.5), 0 0 0 1px rgba(99,102,241,0.1)">
-      <!-- Search -->
-      <div class="flex items-center gap-3 flex-1 max-w-lg">
-        <span id="btn-search-trigger"
-              class="material-symbols-outlined text-primary cursor-pointer hover:scale-110 transition-transform"
-              style="font-size:20px">search</span>
-        <input id="query-input"
-               class="bg-transparent border-none focus:ring-0 text-sm w-full font-sans placeholder-on-surface-variant/40"
-               placeholder="Enter research query & press Enter…"
-               type="text"/>
-      </div>
-      <!-- Right side -->
-      <div class="flex items-center gap-4">
-        <div class="metric-pill px-4 py-1.5 text-[11px] font-mono hidden sm:flex items-center gap-1.5">
-          <span class="text-primary">●</span>
-          <span class="text-on-surface-variant/80">2.4 PetaFLOPS</span>
-        </div>
-        <div class="w-8 h-8 rounded-full p-0.5 overflow-hidden"
-             style="border: 1px solid rgba(99,102,241,0.3); box-shadow: 0 0 12px rgba(99,102,241,0.25)">
-          <img alt="User"
-               class="w-full h-full object-cover rounded-full"
-               src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhe-_3EMC3IBoetz6cBB3xcDYpZtI1HHjbYUYGeVSFy2I5tM4YT71kikv4Rkt9AKu9EFeysyhovrBz6nGtOXSDDPs1NuYC2xhH3TDX8Jcx3i0Cxz4wtFVR5EkegKwkoI_Vbx-wZVP3tmTr5NXgVuhK_SHtBHWI_VrHxcS3Mrx4KZemwU6aDku_q764K-m54cT_UBeyx4zubEOwYg8JG9aMtzjMfzk7ldlbZObkTeaMp1UbnIx4DTLnVPRs3u-GeOrgHbQFSgsVInC9"/>
-        </div>
-      </div>
-    </header>
-
-    <!-- ─── HERO SECTION ─── -->
-    <section class="liquid-card min-h-[400px] relative overflow-hidden flex flex-col items-center justify-center text-center p-10">
-      <!-- Neural Sphere Canvas -->
-      <div class="absolute inset-0 z-0" id="neural-sphere"></div>
-
-      <!-- Default hero content -->
-      <div id="default-hero-content" class="relative z-10 space-y-5 transition-all duration-500">
-        <div class="inline-flex items-center gap-2 metric-pill px-4 py-1.5 text-xs mb-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-          <span class="text-primary font-mono uppercase tracking-widest">Live · 14 Global Nodes</span>
-        </div>
-        <h2 class="text-5xl font-bold tracking-tight text-white leading-tight">
-          Core Intelligence<br/><span class="text-white">Live</span>
-        </h2>
-        <p class="text-lg text-on-surface-variant/80 max-w-lg mx-auto font-sans leading-relaxed">
-          Real-time neural orchestration active across 14 global nodes.<br/>Optimal latency achieved.
-        </p>
-        <div class="flex flex-wrap gap-3 justify-center mt-6">
-          <div class="metric-pill px-5 py-2.5 text-sm font-mono flex items-center gap-2">
-            <span class="text-primary font-bold">OPS:</span>
-            <span class="text-on-surface/80">2.4 PetaFLOPS</span>
-          </div>
-          <div class="metric-pill px-5 py-2.5 text-sm font-mono flex items-center gap-2" style="animation-delay:.5s">
-            <span class="text-secondary font-bold">LATENCY:</span>
-            <span class="text-on-surface/80">12ms</span>
-          </div>
-          <div class="metric-pill px-5 py-2.5 text-sm font-mono flex items-center gap-2" style="animation-delay:1s">
-            <span class="text-tertiary font-bold">NODES:</span>
-            <span class="text-on-surface/80">14 Active</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Report container (hidden by default) -->
-      <div id="report-container"
-           class="relative z-10 w-full max-w-4xl text-left hidden transition-all duration-500 overflow-y-auto max-h-[360px] p-6 rounded-2xl"
-           style="background: rgba(13,5,16,0.7); border: 1px solid rgba(99,102,241,0.12); backdrop-filter: blur(16px);">
-        <div id="report-content" class="prose prose-invert max-w-none text-on-surface font-sans text-sm space-y-3"></div>
-      </div>
-    </section>
-
-    <!-- ─── AGENT GRID ─── -->
-    <div id="agent-grid-section" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <!-- Orchestrator-01 -->
-      <div class="liquid-card p-6 flex flex-col gap-4">
-        <div class="flex justify-between items-start">
-          <div class="agent-icon w-13 h-13 rounded-2xl flex items-center justify-center" style="width:52px;height:52px">
-            <span class="material-symbols-outlined text-primary" style="font-size:26px">hub</span>
-          </div>
-          <span class="badge-active px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">Active</span>
-        </div>
-        <div>
-          <h4 class="text-lg font-bold text-white">Orchestrator-01</h4>
-          <p class="text-[11px] text-on-surface-variant/60 font-mono uppercase tracking-wider mt-0.5">Core Scheduler</p>
-        </div>
-        <div class="space-y-2.5 mt-1">
-          <div class="flex justify-between text-xs">
-            <span class="text-on-surface-variant/70">Load Capacity</span>
-            <span class="text-primary font-mono font-bold">94%</span>
-          </div>
-          <div class="h-1.5 bg-white/5 rounded-full overflow-hidden">
-            <div class="progress-bar h-full" style="width: 94%"></div>
-          </div>
-          <div class="flex justify-between text-xs mt-3">
-            <span class="text-on-surface-variant/70">Tasks Routed</span>
-            <span class="text-on-surface/80 font-mono">1,248</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Researcher-A -->
-      <div class="liquid-card p-6 flex flex-col gap-4">
-        <div class="flex justify-between items-start">
-          <div class="agent-icon w-13 h-13 rounded-2xl flex items-center justify-center" style="width:52px;height:52px;background:linear-gradient(135deg,rgba(99,102,241,0.1),rgba(56,189,248,0.06));border-color:rgba(99,102,241,0.2);box-shadow:0 0 16px rgba(99,102,241,0.15)">
-            <span class="material-symbols-outlined text-secondary" style="font-size:26px">travel_explore</span>
-          </div>
-          <span class="badge-process px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">Processing</span>
-        </div>
-        <div>
-          <h4 class="text-lg font-bold text-white">Researcher-A</h4>
-          <p class="text-[11px] text-on-surface-variant/60 font-mono uppercase tracking-wider mt-0.5">Semantic Discovery</p>
-        </div>
-        <div class="space-y-2.5 mt-1">
-          <div class="flex justify-between text-xs">
-            <span class="text-on-surface-variant/70">Data Throughput</span>
-            <span class="text-secondary font-mono font-bold">42 GB/s</span>
-          </div>
-          <div class="h-1.5 bg-white/5 rounded-full overflow-hidden">
-            <div class="progress-bar-secondary h-full" style="width: 60%"></div>
-          </div>
-          <div class="flex justify-between text-xs mt-3">
-            <span class="text-on-surface-variant/70">Queries Executed</span>
-            <span class="text-on-surface/80 font-mono">3,840</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Validator-X -->
-      <div class="liquid-card p-6 flex flex-col gap-4">
-        <div class="flex justify-between items-start">
-          <div class="agent-icon w-13 h-13 rounded-2xl flex items-center justify-center" style="width:52px;height:52px;background:linear-gradient(135deg,rgba(251,113,133,0.15),rgba(244,63,94,0.08));border-color:rgba(251,113,133,0.25);box-shadow:0 0 16px rgba(251,113,133,0.2)">
-            <span class="material-symbols-outlined text-tertiary" style="font-size:26px">verified_user</span>
-          </div>
-          <span class="badge-standby px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">Standby</span>
-        </div>
-        <div>
-          <h4 class="text-lg font-bold text-white">Validator-X</h4>
-          <p class="text-[11px] text-on-surface-variant/60 font-mono uppercase tracking-wider mt-0.5">Reasoning Engine</p>
-        </div>
-        <div class="space-y-2.5 mt-1">
-          <div class="flex justify-between text-xs">
-            <span class="text-on-surface-variant/70">Accuracy Rate</span>
-            <span class="text-tertiary font-mono font-bold">99.98%</span>
-          </div>
-          <div class="h-1.5 bg-white/5 rounded-full overflow-hidden">
-            <div class="progress-bar-tertiary h-full" style="width: 99%"></div>
-          </div>
-          <div class="flex justify-between text-xs mt-3">
-            <span class="text-on-surface-variant/70">Verified Reports</span>
-            <span class="text-on-surface/80 font-mono">982</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── MIDDLE ROW: Graph + Terminal ─── -->
-    <div id="middle-row-section" class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-
-      <!-- Neural Workflow Graph -->
-      <div id="workflow-graph-section" class="xl:col-span-2 liquid-card p-7 h-96 flex flex-col relative overflow-hidden">
-        <div class="flex justify-between items-center mb-6 relative z-10">
-          <div>
-            <h3 class="text-base font-bold text-white">Neural Workflow Graph</h3>
-            <p class="text-[11px] text-on-surface-variant/50 font-mono uppercase tracking-widest mt-0.5">LCEL Runnable Pipeline</p>
-          </div>
-          <div class="metric-pill px-3 py-1 text-[11px] font-mono flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="text-on-surface-variant/80">LIVE</span>
-          </div>
-        </div>
-        <div class="flex-1 relative">
-          <svg class="w-full h-full" viewBox="0 0 820 200">
-            <!-- Connection paths -->
-            <path class="neural-line" d="M100,100 C200,100 200,55 310,55" fill="none" stroke="rgba(99,102,241,0.25)" stroke-width="2"/>
-            <path class="neural-line" d="M100,100 C200,100 200,145 310,145" fill="none" stroke="rgba(99,102,241,0.25)" stroke-width="2" style="animation-delay:-5s"/>
-            <path class="neural-line" d="M310,55 C410,55 450,100 560,100" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="2" style="animation-delay:-10s"/>
-            <path class="neural-line" d="M310,145 C410,145 450,100 560,100" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="2" style="animation-delay:-15s"/>
-            <path class="neural-line" d="M560,100 L710,100" fill="none" stroke="rgba(251,113,133,0.4)" stroke-width="2" style="animation-delay:-3s"/>
-
-            <!-- Glow circles -->
-            <circle cx="100" cy="100" r="12" fill="rgba(99,102,241,0.08)" class="animate-pulse"/>
-            <circle cx="100" cy="100" r="8" fill="#6366f1" class="animate-pulse" style="filter:drop-shadow(0 0 8px #6366f1)"/>
-
-            <circle cx="310" cy="55" r="8" fill="rgba(255,255,255,0.25)"/>
-            <circle cx="310" cy="55" r="5" fill="#a5b4fc"/>
-
-            <circle cx="310" cy="145" r="8" fill="rgba(255,255,255,0.25)"/>
-            <circle cx="310" cy="145" r="5" fill="#a5b4fc"/>
-
-            <circle cx="560" cy="100" r="12" fill="rgba(56,189,248,0.08)" class="animate-pulse" style="animation-delay:.5s"/>
-            <circle cx="560" cy="100" r="8" fill="#38bdf8" style="filter:drop-shadow(0 0 8px #38bdf8)"/>
-
-            <circle cx="710" cy="100" r="14" fill="rgba(251,113,133,0.1)" class="animate-pulse" style="animation-delay:1s"/>
-            <circle cx="710" cy="100" r="10" fill="#fb7185" style="filter:drop-shadow(0 0 10px #fb7185)"/>
-          </svg>
-
-          <!-- Labels -->
-          <div class="absolute top-1/2 left-1 -translate-y-1/2">
-            <span class="text-[9px] font-mono uppercase text-primary/80 bg-primary/8 px-2 py-0.5 rounded" style="background:rgba(99,102,241,0.08)">Input</span>
-          </div>
-          <div class="absolute" style="top:18%;left:36%">
-            <span class="text-[9px] font-mono uppercase text-on-surface-variant/60 bg-white/5 px-2 py-0.5 rounded">Tavily</span>
-          </div>
-          <div class="absolute" style="top:65%;left:36%">
-            <span class="text-[9px] font-mono uppercase text-on-surface-variant/60 bg-white/5 px-2 py-0.5 rounded">BS4</span>
-          </div>
-          <div class="absolute top-1/2 -translate-y-1/2" style="left:63%">
-            <span class="text-[9px] font-mono uppercase text-secondary/80 bg-secondary/8 px-2 py-0.5 rounded" style="background:rgba(192,132,252,0.08)">Researcher-A</span>
-          </div>
-          <div class="absolute top-1/2 -translate-y-1/2 right-1">
-            <span class="text-[9px] font-mono uppercase text-tertiary/80 bg-tertiary/8 px-2 py-0.5 rounded" style="background:rgba(251,113,133,0.08)">Synthesis</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Live Terminal -->
-      <div id="terminal-section" class="liquid-card p-5 flex flex-col h-96">
-        <!-- Terminal header -->
-        <div class="flex items-center gap-2 mb-4">
-          <div class="w-3 h-3 rounded-full" style="background:#ef4444;opacity:0.7"></div>
-          <div class="w-3 h-3 rounded-full" style="background:#f59e0b;opacity:0.7"></div>
-          <div class="w-3 h-3 rounded-full" style="background:#22c55e;opacity:0.7"></div>
-          <span class="ml-3 text-[11px] font-mono text-on-surface-variant/50 uppercase tracking-widest">System_Logs.vsh</span>
-        </div>
-        <div id="system-logs"
-             class="flex-1 overflow-y-auto terminal-scroll font-mono text-[11px] space-y-1.5 text-on-surface-variant/70">
-          <p style="color:rgba(165,180,252,0.85)">[14:22:01] Initialization sequence complete.</p>
-          <p>[14:22:05] Orchestrator-01 spinning up node clusters...</p>
-          <p>[14:22:08] Establishing neural handshake with Validator-X.</p>
-          <p style="color:rgba(56,189,248,0.8)">[14:22:12] Researcher-A: Scraping financial indices...</p>
-          <p>[14:22:15] API Request: GET /market/v2/delta - 200 OK</p>
-          <p>[14:22:22] Vector embedding process started: 4.2M tokens.</p>
-          <p style="color:rgba(251,113,133,0.8)">[14:22:30] Synthesis complete. Ready for deployment.</p>
-          <div class="flex gap-2 mt-2">
-            <span style="color:#818cf8" class="cursor">▋</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </main>
-</div>
-
-<!-- ═══════════════ DEPLOY MODAL ═══════════════ -->
-<div id="deploy-agent-modal"
-     class="fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 transition-opacity duration-300">
-  <div class="glass-bright p-8 rounded-vision w-full max-w-lg space-y-6 relative"
-       style="border: 1px solid rgba(99,102,241,0.25); box-shadow: 0 0 60px rgba(99,102,241,0.15), 0 32px 64px rgba(0,0,0,0.6)">
-
-    <!-- Close btn -->
-    <button id="modal-close"
-            class="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors material-symbols-outlined"
-            style="font-size:22px">close</button>
-
-    <!-- Header -->
-    <div class="space-y-1.5">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
-             style="background:linear-gradient(135deg,#4338ca,#6366f1);box-shadow:0 0 20px rgba(99,102,241,0.3)">
-          <span class="material-symbols-outlined text-white" style="font-size:20px">bolt</span>
-        </div>
-        <div>
-          <h3 class="text-xl font-bold text-white">Deploy Multi-Agent Network</h3>
-          <p class="text-xs text-on-surface-variant/70">Configure and launch a new semantic discovery mission.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Divider -->
-    <div class="border-t divider-neutral"></div>
-
-    <!-- Form -->
-    <div class="space-y-4">
-      <div class="space-y-2">
-        <label class="text-[11px] font-mono text-primary/70 uppercase tracking-widest block">Research Topic / Objective</label>
-        <textarea id="modal-query" rows="3"
-                  class="w-full text-sm p-3.5 text-white font-sans placeholder-on-surface-variant/40 transition-all"
-                  style="background:rgba(13,5,16,0.7);border:1px solid rgba(99,102,241,0.12);border-radius:14px;resize:none"
-                  placeholder="e.g., Explain the advancements in Solid State Batteries 2026..."></textarea>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div class="space-y-2">
-          <label class="text-[11px] font-mono text-primary/70 uppercase tracking-widest block">LLM Engine</label>
-          <select id="modal-engine"
-                  class="w-full text-sm p-3 text-white font-sans"
-                  style="background:rgba(13,5,16,0.7);border:1px solid rgba(99,102,241,0.12);border-radius:12px">
-            <option value="gemini">Google Gemini (Recommended)</option>
-            <option value="openai">OpenAI GPT-4o-mini</option>
-          </select>
-        </div>
-        <div class="space-y-2">
-          <label class="text-[11px] font-mono text-primary/70 uppercase tracking-widest block">Depth Limit</label>
-          <select class="w-full text-sm p-3 text-white font-sans"
-                  style="background:rgba(13,5,16,0.7);border:1px solid rgba(99,102,241,0.12);border-radius:12px">
-            <option value="standard">Standard (5 searches)</option>
-            <option value="deep">Deep (10+ searches)</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Submit -->
-    <button id="modal-submit"
-            class="btn-primary w-full py-4 flex items-center justify-center gap-2.5 text-sm tracking-wide">
-      <span class="material-symbols-outlined" style="font-size:20px">rocket_launch</span>
-      Launch Agents
-    </button>
-  </div>
-</div>
-
-<!-- ═══════════════ SCRIPTS ═══════════════ -->
-<script>
-  // ─── Live Clock ───────────────────────────────────────────────────────────
-  function updateClock() {
-    const el = document.getElementById('live-time');
-    if (el) el.textContent = new Date().toTimeString().split(' ')[0];
-  }
-  setInterval(updateClock, 1000);
-  updateClock();
-
-  // ─── Aurora WebGL Background ──────────────────────────────────────────────
-  const canvas = document.getElementById('aurora-bg');
-  const gl = canvas.getContext('webgl');
-
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  const vsSource = `
-    attribute vec2 position;
-    varying vec2 v_texCoord;
-    void main() {
-      v_texCoord = position * 0.5 + 0.5;
-      gl_Position = vec4(position, 0.0, 1.0);
-    }
-  `;
-
-  // Blue / indigo aurora shader
-  const fsSource = `
-    precision highp float;
-    varying vec2 v_texCoord;
-    uniform float u_time;
-
-    void main() {
-      vec2 uv = v_texCoord;
-      float time = u_time * 0.08;
-
-      vec2 p = uv * 3.0;
-      for(int i = 1; i < 5; i++) {
-        float fi = float(i);
-        p += vec2(
-          0.6 / fi * sin(fi * p.y + time + 0.4 * fi) + 0.9,
-          0.5 / fi * sin(fi * p.x + time + 0.3 * fi) + 1.4
-        );
-      }
-
-      float f = 0.5 + 0.5 * sin(p.x + p.y);
-
-      // Deep dark base — near black with a rose/purple tint
-      vec3 base   = vec3(0.02, 0.04, 0.08);
-      // Mid — dark magenta
-      vec3 mid    = vec3(0.05, 0.08, 0.18);
-      // Accent — deep rose
-      vec3 accent = vec3(0.08, 0.10, 0.28);
-
-      vec3 col = mix(base, mid, f);
-      col = mix(col, accent, 0.25 * sin(time * 0.4 + 1.0));
-
-      // Aurora glow layer — blue/indigo
-      float aurora = smoothstep(0.25, 0.75, f);
-      col += vec3(0.05, 0.15, 0.50) * aurora * 0.12;
-      col += vec3(0.02, 0.10, 0.30) * aurora * 0.08;
-
-      gl_FragColor = vec4(col, 1.0);
-    }
-  `;
-
-  function createShader(gl, type, src) {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    return sh;
-  }
-
-  const prog = gl.createProgram();
-  gl.attachShader(prog, createShader(gl, gl.VERTEX_SHADER, vsSource));
-  gl.attachShader(prog, createShader(gl, gl.FRAGMENT_SHADER, fsSource));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
-
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-  const posAttr = gl.getAttribLocation(prog, 'position');
-  gl.enableVertexAttribArray(posAttr);
-  gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 0, 0);
-
-  const uTime = gl.getUniformLocation(prog, 'u_time');
-  function renderAurora(t) {
-    gl.uniform1f(uTime, t * 0.001);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    requestAnimationFrame(renderAurora);
-  }
-  requestAnimationFrame(renderAurora);
-
-  // ─── 3D Neural Sphere (Three.js) ──────────────────────────────────────────
-  const sphereContainer = document.getElementById('neural-sphere');
-  const sw = sphereContainer.clientWidth || window.innerWidth;
-  const sh = sphereContainer.clientHeight || 400;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(70, sw / sh, 0.1, 1000);
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setSize(sw, sh);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  sphereContainer.appendChild(renderer.domElement);
-
-  // Indigo point sphere
-  const geo = new THREE.IcosahedronGeometry(1.8, 4);
-  const mat = new THREE.PointsMaterial({
-    color: 0x6366f1,
-    size: 0.028,
-    transparent: true,
-    opacity: 0.85,
-    blending: THREE.AdditiveBlending
-  });
-  const sphere = new THREE.Points(geo, mat);
-  scene.add(sphere);
-
-  // Purple wireframe overlay
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0x818cf8,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.04,
-    blending: THREE.AdditiveBlending
-  });
-  const wire = new THREE.Mesh(geo, wireMat);
-  scene.add(wire);
-
-  // Ambient light particles
-  const partGeo = new THREE.BufferGeometry();
-  const N = 350;
-  const pos = new Float32Array(N * 3);
-  for (let i = 0; i < N * 3; i++) pos[i] = (Math.random() - 0.5) * 9;
-  partGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const partMat = new THREE.PointsMaterial({
-    color: 0xc7d2fe,
-    size: 0.010,
-    transparent: true,
-    opacity: 0.35,
-    blending: THREE.AdditiveBlending
-  });
-  const particles = new THREE.Points(partGeo, partMat);
-  scene.add(particles);
-
-  camera.position.z = 4;
-
-  function animateSphere(t) {
-    requestAnimationFrame(animateSphere);
-    sphere.rotation.y += 0.0014;
-    wire.rotation.y += 0.0014;
-    sphere.rotation.x += 0.0006;
-    const pulse = Math.sin(t * 0.0007) * 0.04 + 1;
-    sphere.scale.set(pulse, pulse, pulse);
-    wire.scale.set(pulse, pulse, pulse);
-    particles.rotation.y -= 0.0003;
-    renderer.render(scene, camera);
-  }
-  animateSphere(0);
-
-  window.addEventListener('resize', () => {
-    const w = sphereContainer.clientWidth;
-    const h = sphereContainer.clientHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-  });
-
-  // ─── UI References ────────────────────────────────────────────────────────
-  const queryInput        = document.getElementById('query-input');
-  const btnSearchTrigger  = document.getElementById('btn-search-trigger');
-  const systemLogs        = document.getElementById('system-logs');
-  const defaultHeroContent = document.getElementById('default-hero-content');
-  const reportContainer   = document.getElementById('report-container');
-  const reportContent     = document.getElementById('report-content');
-
-  const deployAgentModal  = document.getElementById('deploy-agent-modal');
-  const btnDeployAgent    = document.getElementById('btn-deploy-agent');
-  const modalClose        = document.getElementById('modal-close');
-  const modalSubmit       = document.getElementById('modal-submit');
-  const modalQuery        = document.getElementById('modal-query');
-  const modalEngine       = document.getElementById('modal-engine');
-
-  const agentGridSection      = document.getElementById('agent-grid-section');
-  const middleRowSection      = document.getElementById('middle-row-section');
-  const workflowGraphSection  = document.getElementById('workflow-graph-section');
-  const terminalSection       = document.getElementById('terminal-section');
-
-  const navDashboard    = document.getElementById('nav-dashboard');
-  const navAgents       = document.getElementById('nav-agents');
-  const navWorkflows    = document.getElementById('nav-workflows');
-  const navIntelligence = document.getElementById('nav-intelligence');
-
-  const NAV_INACTIVE = 'flex items-center gap-3.5 p-3 rounded-xl hover:bg-white/5 text-on-surface-variant transition-all duration-200';
-  const NAV_ACTIVE   = 'nav-active flex items-center gap-3.5 p-3 rounded-xl transition-all duration-200';
-
-  // ─── Log helper ─────────────────────────────────────────────────────────
-  function appendLog(msg, type = 'default') {
-    const p = document.createElement('p');
-    const time = new Date().toTimeString().split(' ')[0];
-    p.textContent = `[${time}] ${msg}`;
-    const colorMap = {
-      primary:   'rgba(165,180,252,0.85)',
-      secondary: 'rgba(56,189,248,0.85)',
-      tertiary:  'rgba(251,113,133,0.85)',
-      error:     'rgba(248,113,113,0.9)',
-      default:   'rgba(209,163,196,0.6)'
-    };
-    p.style.color = colorMap[type] || colorMap.default;
-    systemLogs.appendChild(p);
-    systemLogs.scrollTop = systemLogs.scrollHeight;
-  }
-
-  // ─── Modal ───────────────────────────────────────────────────────────────
-  btnDeployAgent.addEventListener('click', () => {
-    deployAgentModal.classList.remove('hidden');
-  });
-  modalClose.addEventListener('click', () => {
-    deployAgentModal.classList.add('hidden');
-  });
-  window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') deployAgentModal.classList.add('hidden');
-  });
-  // Close on backdrop click
-  deployAgentModal.addEventListener('click', e => {
-    if (e.target === deployAgentModal) deployAgentModal.classList.add('hidden');
-  });
-
-  // ─── Navigation ──────────────────────────────────────────────────────────
-  const heroSection = document.querySelector('section.liquid-card');
-
-  function setTabActive(tab) {
-    [navDashboard, navAgents, navWorkflows, navIntelligence].forEach(t => {
-      t.className = NAV_INACTIVE;
-    });
-    tab.className = NAV_ACTIVE;
-  }
-
-  navDashboard.addEventListener('click', e => {
-    e.preventDefault();
-    setTabActive(navDashboard);
-    heroSection.classList.remove('hidden');
-    agentGridSection.classList.remove('hidden');
-    middleRowSection.classList.remove('hidden');
-    workflowGraphSection.classList.remove('hidden');
-    terminalSection.classList.remove('hidden');
-    workflowGraphSection.className = 'xl:col-span-2 liquid-card p-7 h-96 flex flex-col relative overflow-hidden';
-    terminalSection.className      = 'liquid-card p-5 flex flex-col h-96';
-  });
-
-  navAgents.addEventListener('click', e => {
-    e.preventDefault();
-    setTabActive(navAgents);
-    heroSection.classList.add('hidden');
-    agentGridSection.classList.remove('hidden');
-    middleRowSection.classList.add('hidden');
-  });
-
-  navWorkflows.addEventListener('click', e => {
-    e.preventDefault();
-    setTabActive(navWorkflows);
-    heroSection.classList.add('hidden');
-    agentGridSection.classList.add('hidden');
-    middleRowSection.classList.remove('hidden');
-    workflowGraphSection.classList.remove('hidden');
-    terminalSection.classList.add('hidden');
-    workflowGraphSection.className = 'col-span-3 liquid-card p-7 h-[520px] flex flex-col relative overflow-hidden';
-  });
-
-  navIntelligence.addEventListener('click', e => {
-    e.preventDefault();
-    setTabActive(navIntelligence);
-    heroSection.classList.add('hidden');
-    agentGridSection.classList.add('hidden');
-    middleRowSection.classList.remove('hidden');
-    workflowGraphSection.classList.add('hidden');
-    terminalSection.classList.remove('hidden');
-    terminalSection.className = 'col-span-3 liquid-card p-5 flex flex-col h-[520px]';
-  });
-
-  // ─── Research Execution ──────────────────────────────────────────────────
-  async function executeResearch(query) {
-    if (!query) return;
-
-    systemLogs.innerHTML = '';
-    appendLog(`Initiating multi-agent research: "${query}"`, 'primary');
-
-    navDashboard.click();
-    defaultHeroContent.classList.add('hidden');
-    reportContainer.classList.remove('hidden');
-    reportContent.innerHTML = `
-      <div class="flex flex-col items-center justify-center py-12 gap-4">
-        <div style="width:48px;height:48px;border-radius:50%;border:3px solid rgba(99,102,241,0.25);border-top-color:#6366f1;animation:spin 0.8s linear infinite"></div>
-        <span style="color:rgba(165,180,252,0.9);font-size:15px;font-weight:600">Agents are actively gathering intelligence…</span>
-        <span style="color:rgba(209,163,196,0.5);font-size:12px;font-family:monospace">Researcher-A + Validator-X online</span>
-      </div>
-      <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-    `;
-
-    try {
-      const response = await fetch('/api/research', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query })
-      });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          const dataStr = line.slice(6).trim();
-          if (!dataStr) continue;
-          try {
-            const { message } = JSON.parse(dataStr);
-            if (message.startsWith('[FINAL_RESULT]')) {
-              const md = message.slice(14).trim();
-              reportContent.innerHTML = marked.parse(md);
-              appendLog('Report synthesized and rendered successfully.', 'tertiary');
-            } else if (message.startsWith('[ERROR]')) {
-              appendLog(message, 'error');
-              reportContent.innerHTML = `<div style="color:#fda4af;padding:16px;border:1px solid rgba(251,113,133,0.2);background:rgba(127,29,29,0.2);border-radius:12px">Error: ${message}</div>`;
-            } else {
-              const t = message.startsWith('[System]') ? 'primary' : 'secondary';
-              appendLog(message, t);
-            }
-          } catch (err) {
-            console.error('SSE parse error:', err);
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Midnight OS | Multi-Agent Research Network</title>
+  <meta name="description" content="Midnight OS — Cinematic liquid-glass multi-agent AI research orchestration platform powered by LCEL Runnables and real-time SSE telemetry."/>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..900&family=Geist+Mono:wght@300..700&display=swap" rel="stylesheet"/>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#6366f1",
+            "primary-bright": "#818cf8",
+            "primary-deep": "#4338ca",
+            "primary-glow": "#c7d2fe",
+            "secondary": "#38bdf8",
+            "secondary-bright": "#0ea5e9",
+            "tertiary": "#34d399",
+            "surface": "#0b1120",
+            "surface-container": "#111827",
+            "surface-container-high": "#1e2433",
+            "on-surface": "#e2e8f0",
+            "on-surface-variant": "#94a3b8",
+            "outline-variant": "#1e2d45",
+            "background": "#040712"
+          },
+          borderRadius: {
+            "vision": "24px"
+          },
+          fontFamily: {
+            "sans": ["Geist", "sans-serif"],
+            "mono": ["Geist Mono", "monospace"]
           }
         }
       }
-    } catch (err) {
-      appendLog(`Error: ${err.message}`, 'error');
-      reportContent.innerHTML = `<div style="color:#fda4af;padding:16px;border:1px solid rgba(251,113,133,0.2);background:rgba(127,29,29,0.2);border-radius:12px">Error: ${err.message}</div>`;
-    }
-  }
+    };
+  </script>
+  <link rel="stylesheet" href="/static/css/midnight.css"/>
+</head>
+<body class="selection:bg-indigo-500/30 selection:text-white">
+  <canvas id="aurora-bg"></canvas>
+  <div class="bg-noise-grid"></div>
 
-  // ─── Input triggers ───────────────────────────────────────────────────────
-  queryInput.addEventListener('keypress', e => {
-    if (e.key === 'Enter') executeResearch(queryInput.value.trim());
-  });
-  btnSearchTrigger.addEventListener('click', () => {
-    executeResearch(queryInput.value.trim());
-  });
-  modalSubmit.addEventListener('click', () => {
-    const q = modalQuery.value.trim();
-    if (q) {
-      deployAgentModal.classList.add('hidden');
-      executeResearch(q);
-    }
-  });
-</script>
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+  <!-- ═══════════════ APP SHELL ═══════════════ -->
+  <div class="flex h-screen overflow-hidden p-3 md:p-4 gap-4 relative">
+
+    <!-- ─── Sidebar ─── -->
+    <aside id="sidebar"
+           class="fixed lg:static inset-y-3 left-3 z-50 w-[272px] glass rounded-vision flex flex-col p-5 shrink-0 transform -translate-x-[115%] lg:translate-x-0 transition-transform duration-300 ease-out">
+      <!-- Brand -->
+      <div class="mb-7 px-1 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-1">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-sky-500 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.45)] border border-white/20">
+              <span class="material-symbols-outlined text-white" style="font-size:19px">hub</span>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold tracking-tight text-white leading-none">Midnight OS</h1>
+              <p class="text-[10px] text-slate-400 font-mono uppercase tracking-[0.18em] mt-1">Flagship AI · v2026</p>
+            </div>
+          </div>
+        </div>
+        <button id="btn-close-sidebar" class="lg:hidden text-slate-400 hover:text-white p-1">
+          <span class="material-symbols-outlined" style="font-size:20px">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 space-y-1.5" aria-label="Primary Navigation">
+        <button id="nav-dashboard" data-view="dashboard" class="nav-item nav-active w-full text-left">
+          <span class="material-symbols-outlined text-indigo-400" style="font-size:20px">dashboard</span>
+          <span class="font-semibold text-sm flex-1">Dashboard</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+        </button>
+        <button id="nav-agents" data-view="agents" class="nav-item w-full text-left">
+          <span class="material-symbols-outlined" style="font-size:20px">smart_toy</span>
+          <span class="font-medium text-sm flex-1">Agents Studio</span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-slate-400">3</span>
+        </button>
+        <button id="nav-workflows" data-view="workflows" class="nav-item w-full text-left">
+          <span class="material-symbols-outlined" style="font-size:20px">account_tree</span>
+          <span class="font-medium text-sm flex-1">Workflows</span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-slate-400">LCEL</span>
+        </button>
+        <button id="nav-intelligence" data-view="intelligence" class="nav-item w-full text-left">
+          <span class="material-symbols-outlined" style="font-size:20px">analytics</span>
+          <span class="font-medium text-sm flex-1">Intelligence</span>
+          <span id="nav-missions-count" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 tabular-nums">0</span>
+        </button>
+      </nav>
+
+      <!-- System Readiness Mini-Card -->
+      <div class="mb-4 p-3.5 rounded-2xl bg-slate-950/55 border border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">Engine Readiness</span>
+          <button id="btn-sidebar-settings" class="text-[11px] font-mono text-sky-400 hover:text-sky-300 flex items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:13px">tune</span>
+            Configure
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-medium" id="sidebar-engine-label">Checking…</span>
+          <span id="sidebar-mode-badge" class="badge-standby px-2 py-0.5 rounded-full text-[10px] font-mono uppercase">INIT</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 pt-1 text-[10px] font-mono">
+          <div class="flex items-center gap-1 text-slate-400">
+            <span id="dot-google" class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>Gemini
+          </div>
+          <div class="flex items-center gap-1 text-slate-400">
+            <span id="dot-openai" class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>OpenAI
+          </div>
+          <div class="flex items-center gap-1 text-slate-400">
+            <span id="dot-tavily" class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>Tavily
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom CTA & Status -->
+      <div class="space-y-4">
+        <button id="btn-deploy-agent"
+                class="btn-primary w-full py-3.5 px-5 flex items-center justify-center gap-2 text-sm">
+          <span class="material-symbols-outlined" style="font-size:18px">bolt</span>
+          Deploy Mission
+        </button>
+
+        <div class="pt-3.5 border-t border-white/10 flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#34d399]"></span>
+            <span class="text-[11px] font-mono text-slate-400">ONLINE · 99.9% SLA</span>
+          </div>
+          <span class="text-[11px] font-mono text-indigo-300/80 tabular-nums" id="live-time">--:--:--</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── Main Content Area ─── -->
+    <main class="flex-1 flex flex-col gap-4 overflow-y-auto pr-0.5 pb-4 min-w-0">
+
+      <!-- Top Floating Command Bar -->
+      <header class="glass rounded-full min-h-[58px] flex items-center px-4 md:px-6 justify-between sticky top-0 z-30 gap-3">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <button id="btn-open-sidebar" class="lg:hidden text-slate-300 hover:text-white p-1.5 rounded-full hover:bg-white/10">
+            <span class="material-symbols-outlined" style="font-size:20px">menu</span>
+          </button>
+
+          <button id="btn-search-trigger"
+                  title="Run Research Query"
+                  class="text-indigo-400 hover:text-sky-400 transition-colors flex items-center shrink-0">
+            <span class="material-symbols-outlined" style="font-size:20px">search</span>
+          </button>
+
+          <input id="query-input"
+                 class="bg-transparent border-none focus:ring-0 focus:outline-none text-sm w-full font-sans text-white placeholder-slate-400/70 min-w-0"
+                 placeholder="Ask Midnight OS to research anything… (Press Enter or ⌘K)"
+                 type="text"/>
+
+          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono text-slate-400 bg-white/5 border border-white/10 shrink-0">⌘K</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <select id="topbar-engine-select"
+                  title="Select LLM Engine"
+                  class="hidden sm:block bg-slate-950/60 border border-white/10 rounded-full px-3 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-sky-400/50 cursor-pointer">
+            <option value="auto">Engine: Auto</option>
+            <option value="gemini">Gemini 2.5 Flash</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+            <option value="openai">OpenAI GPT-4o-mini</option>
+            <option value="gpt-4o">OpenAI GPT-4o</option>
+            <option value="demo">Simulation Mode</option>
+          </select>
+
+          <button id="btn-topbar-run"
+                  class="btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5">
+            <span class="material-symbols-outlined" style="font-size:15px">play_arrow</span>
+            <span class="hidden sm:inline">Run</span>
+          </button>
+
+          <button id="btn-open-settings"
+                  title="API Keys & System Settings"
+                  class="w-9 h-9 rounded-full bg-white/5 hover:bg-indigo-500/20 border border-white/10 hover:border-indigo-400/40 flex items-center justify-center text-slate-300 hover:text-white transition-all">
+            <span class="material-symbols-outlined" style="font-size:18px">settings</span>
+          </button>
+
+          <div title="Operator Session Active"
+               class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500/30 to-sky-500/30 border border-indigo-400/40 flex items-center justify-center text-xs font-bold text-indigo-200 shadow-[0_0_16px_rgba(99,102,241,0.25)]">
+            OP
+          </div>
+        </div>
+      </header>
+
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 1: DASHBOARD                                                    -->
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <section id="view-dashboard" class="space-y-4 view-enter">
+
+        <!-- Hero Neural Core / Active Mission Workspace -->
+        <div class="liquid-card min-h-[410px] relative overflow-hidden flex flex-col justify-center">
+          <!-- Interactive Three.js Sphere -->
+          <div class="absolute inset-0 z-0 pointer-events-none" id="neural-sphere"></div>
+
+          <!-- Idle Hero Content -->
+          <div id="hero-idle" class="relative z-10 text-center px-6 py-10 md:px-12 space-y-5 transition-all duration-300">
+            <div class="inline-flex items-center gap-2 metric-pill px-4 py-1.5 text-xs">
+              <span id="hero-live-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse shadow-[0_0_8px_#38bdf8]"></span>
+              <span id="hero-live-label" class="text-sky-300 font-mono uppercase tracking-widest">Neural Core · Ready for Dispatch</span>
+            </div>
+
+            <h2 class="text-4xl md:text-5xl font-bold tracking-tight leading-tight bg-gradient-to-b from-white via-slate-100 to-indigo-200/80 bg-clip-text text-transparent">
+              Core Intelligence Live
+            </h2>
+
+            <p class="text-sm md:text-base text-slate-300/80 max-w-xl mx-auto leading-relaxed">
+              Multi-agent orchestration powered by LangChain LCEL Runnables. Semantic web discovery, deep extraction, and verified Markdown synthesis streamed in real time.
+            </p>
+
+            <!-- Quick Launch Chips -->
+            <div class="flex flex-wrap gap-2 justify-center max-w-2xl mx-auto pt-1">
+              <button class="quick-prompt-chip metric-pill px-3.5 py-1.5 text-xs text-slate-200 hover:text-white flex items-center gap-1.5"
+                      data-query="Advancements in Solid-State Batteries 2026 and commercial timeline">
+                <span class="material-symbols-outlined text-indigo-400" style="font-size:14px">bolt</span>
+                Solid-State Batteries 2026
+              </button>
+              <button class="quick-prompt-chip metric-pill px-3.5 py-1.5 text-xs text-slate-200 hover:text-white flex items-center gap-1.5"
+                      data-query="Model Context Protocol (MCP) vs Agent-to-Agent (A2A) architecture comparison">
+                <span class="material-symbols-outlined text-sky-400" style="font-size:14px">hub</span>
+                MCP vs A2A Protocols
+              </button>
+              <button class="quick-prompt-chip metric-pill px-3.5 py-1.5 text-xs text-slate-200 hover:text-white flex items-center gap-1.5"
+                      data-query="Quantum error correction breakthroughs and logical qubit milestones">
+                <span class="material-symbols-outlined text-emerald-400" style="font-size:14px">memory</span>
+                Quantum Error Correction
+              </button>
+              <button class="quick-prompt-chip metric-pill px-3.5 py-1.5 text-xs text-slate-200 hover:text-white flex items-center gap-1.5"
+                      data-query="AI inference cost optimization and speculative decoding benchmarks">
+                <span class="material-symbols-outlined text-amber-300" style="font-size:14px">speed</span>
+                AI Inference Benchmarks
+              </button>
+            </div>
+
+            <!-- Live Telemetry Strip -->
+            <div class="flex flex-wrap gap-3 justify-center pt-2">
+              <div class="metric-pill px-4 py-2 text-xs font-mono flex items-center gap-2">
+                <span class="text-indigo-400 font-semibold">ENGINE:</span>
+                <span id="hero-metric-engine" class="text-slate-200">Auto</span>
+              </div>
+              <div class="metric-pill px-4 py-2 text-xs font-mono flex items-center gap-2">
+                <span class="text-sky-400 font-semibold">MISSIONS:</span>
+                <span id="hero-metric-missions" class="text-slate-200 tabular-nums">0</span>
+              </div>
+              <div class="metric-pill px-4 py-2 text-xs font-mono flex items-center gap-2">
+                <span class="text-emerald-400 font-semibold">AVG LATENCY:</span>
+                <span id="hero-metric-latency" class="text-slate-200 tabular-nums">1.42s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Mission / Report Workspace -->
+          <div id="hero-mission" class="relative z-10 hidden flex-col w-full p-5 md:p-7 gap-4">
+            <!-- Top Mission Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                  <span id="mission-mode-pill" class="badge-process px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider">RUNNING</span>
+                  <span id="mission-timer" class="text-[11px] font-mono text-slate-400 tabular-nums">0.0s</span>
+                  <span id="mission-model-label" class="text-[11px] font-mono text-indigo-300/80 hidden sm:inline"></span>
+                </div>
+                <h3 id="mission-query-title" class="text-base md:text-lg font-semibold text-white truncate"></h3>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="btn-copy-report" class="btn-ghost px-3 py-1.5 text-xs flex items-center gap-1.5" title="Copy Markdown">
+                  <span class="material-symbols-outlined" style="font-size:15px">content_copy</span>
+                  <span class="hidden sm:inline">Copy</span>
+                </button>
+                <button id="btn-download-report" class="btn-ghost px-3 py-1.5 text-xs flex items-center gap-1.5" title="Download Markdown">
+                  <span class="material-symbols-outlined" style="font-size:15px">download</span>
+                  <span class="hidden sm:inline">Export .md</span>
+                </button>
+                <button id="btn-reset-hero" class="btn-ghost px-3 py-1.5 text-xs flex items-center gap-1.5" title="Return to Neural Sphere">
+                  <span class="material-symbols-outlined" style="font-size:15px">close_fullscreen</span>
+                  <span class="hidden sm:inline">Core View</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4-Stage Pipeline Stepper -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div id="step-orchestrator" class="px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span class="font-mono text-slate-300 truncate">1. Orchestrator</span>
+              </div>
+              <div id="step-researcher" class="px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span class="font-mono text-slate-300 truncate">2. Researcher-A</span>
+              </div>
+              <div id="step-validator" class="px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span class="font-mono text-slate-300 truncate">3. Validator-X</span>
+              </div>
+              <div id="step-synthesis" class="px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span class="font-mono text-slate-300 truncate">4. Briefing</span>
+              </div>
+            </div>
+
+            <!-- Workspace Sub-Tabs -->
+            <div class="flex items-center gap-2">
+              <button class="mission-subtab px-3.5 py-1.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-200 border border-indigo-400/30" data-subtab="report">
+                Synthesis Report
+              </button>
+              <button class="mission-subtab px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white border border-transparent" data-subtab="sources">
+                Sources (<span id="mission-sources-count">0</span>)
+              </button>
+              <button class="mission-subtab px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white border border-transparent" data-subtab="trace">
+                Execution Trace
+              </button>
+            </div>
+
+            <!-- Subtab Content -->
+            <div class="rounded-2xl bg-slate-950/65 border border-white/10 backdrop-blur-xl p-5 max-h-[430px] overflow-y-auto">
+              <div id="subtab-report" class="report-prose"></div>
+              <div id="subtab-sources" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+              <div id="subtab-trace" class="hidden font-mono text-xs space-y-2 text-slate-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── Agent Fleet Strip ─── -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Orchestrator-01 -->
+          <div id="card-Orchestrator-01" data-agent="Orchestrator-01"
+               class="liquid-card liquid-interactive p-5 flex flex-col gap-4 cursor-pointer">
+            <div class="flex justify-between items-start">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center shadow-[0_0_18px_rgba(99,102,241,0.18)]">
+                <span class="material-symbols-outlined text-indigo-300" style="font-size:24px">hub</span>
+              </div>
+              <span id="badge-Orchestrator-01" class="badge-active px-3 py-1 rounded-full text-[10px] font-mono font-semibold uppercase tracking-widest">Active</span>
+            </div>
+            <div>
+              <h4 class="text-base font-bold text-white">Orchestrator-01</h4>
+              <p class="text-[11px] text-slate-400 font-mono uppercase tracking-wider mt-0.5">Core Scheduler &amp; Planner</p>
+            </div>
+            <div class="space-y-2 mt-auto">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Load Capacity</span>
+                <span id="metric-Orchestrator-01" class="text-indigo-300 font-mono font-semibold tabular-nums">94%</span>
+              </div>
+              <div class="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                <div id="bar-Orchestrator-01" class="progress-bar h-full" style="width:94%"></div>
+              </div>
+              <div class="flex justify-between text-xs pt-1">
+                <span class="text-slate-400">Tasks Routed</span>
+                <span id="count-Orchestrator-01" class="text-slate-200 font-mono tabular-nums">1,248</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Researcher-A -->
+          <div id="card-Researcher-A" data-agent="Researcher-A"
+               class="liquid-card liquid-interactive p-5 flex flex-col gap-4 cursor-pointer">
+            <div class="flex justify-between items-start">
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shadow-[0_0_18px_rgba(56,189,248,0.18)]">
+                <span class="material-symbols-outlined text-sky-300" style="font-size:24px">travel_explore</span>
+              </div>
+              <span id="badge-Researcher-A" class="badge-standby px-3 py-1 rounded-full text-[10px] font-mono font-semibold uppercase tracking-widest">Standby</span>
+            </div>
+            <div>
+              <h4 class="text-base font-bold text-white">Researcher-A</h4>
+              <p class="text-[11px] text-slate-400 font-mono uppercase tracking-wider mt-0.5">Semantic Discovery · Tavily + BS4</p>
+            </div>
+            <div class="space-y-2 mt-auto">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Discovery Yield</span>
+                <span id="metric-Researcher-A" class="text-sky-300 font-mono font-semibold tabular-nums">64%</span>
+              </div>
+              <div class="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                <div id="bar-Researcher-A" class="progress-bar-secondary h-full" style="width:64%"></div>
+              </div>
+              <div class="flex justify-between text-xs pt-1">
+                <span class="text-slate-400">Queries Executed</span>
+                <span id="count-Researcher-A" class="text-slate-200 font-mono tabular-nums">3,840</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Validator-X -->
+          <div id="card-Validator-X" data-agent="Validator-X"
+               class="liquid-card liquid-interactive p-5 flex flex-col gap-4 cursor-pointer">
+            <div class="flex justify-between items-start">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shadow-[0_0_18px_rgba(52,211,153,0.18)]">
+                <span class="material-symbols-outlined text-emerald-300" style="font-size:24px">verified_user</span>
+              </div>
+              <span id="badge-Validator-X" class="badge-standby px-3 py-1 rounded-full text-[10px] font-mono font-semibold uppercase tracking-widest">Standby</span>
+            </div>
+            <div>
+              <h4 class="text-base font-bold text-white">Validator-X</h4>
+              <p class="text-[11px] text-slate-400 font-mono uppercase tracking-wider mt-0.5">Fact-Check &amp; Synthesis Engine</p>
+            </div>
+            <div class="space-y-2 mt-auto">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Accuracy Rate</span>
+                <span id="metric-Validator-X" class="text-emerald-300 font-mono font-semibold tabular-nums">99.98%</span>
+              </div>
+              <div class="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                <div id="bar-Validator-X" class="progress-bar-tertiary h-full" style="width:99%"></div>
+              </div>
+              <div class="flex justify-between text-xs pt-1">
+                <span class="text-slate-400">Verified Reports</span>
+                <span id="count-Validator-X" class="text-slate-200 font-mono tabular-nums">982</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── Telemetry Split: Neural Graph + Live Terminal ─── -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+
+          <!-- Neural Workflow Graph -->
+          <div class="xl:col-span-2 liquid-card p-6 min-h-[380px] flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  Neural Workflow Graph
+                  <span id="graph-stage-pill" class="badge-standby px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase">IDLE</span>
+                </h3>
+                <p class="text-[11px] text-slate-400 font-mono uppercase tracking-widest mt-0.5">LCEL Runnable DAG · Click any node to inspect</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-graph-pulse" class="btn-ghost px-3 py-1 text-[11px] font-mono flex items-center gap-1" title="Simulate Signal Pulse">
+                  <span class="material-symbols-outlined" style="font-size:14px">sensors</span>
+                  Test Pulse
+                </button>
+                <button id="btn-graph-expand" class="btn-ghost px-3 py-1 text-[11px] font-mono flex items-center gap-1" title="Open Full Pipeline Studio">
+                  <span class="material-symbols-outlined" style="font-size:14px">open_in_full</span>
+                  Studio
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive SVG DAG -->
+            <div class="flex-1 flex items-center justify-center relative py-2">
+              <svg id="workflow-svg" class="w-full h-56" viewBox="0 0 860 220" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <filter id="glow-indigo" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+
+                <!-- Paths -->
+                <path id="edge-input-orch" class="neural-line text-indigo-400" d="M85,110 L215,110" fill="none" stroke="rgba(99,102,241,0.35)" stroke-width="2.2"/>
+                <path id="edge-orch-res" class="neural-line text-sky-400" d="M255,110 L390,110" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="2.2"/>
+                <path id="edge-res-tavily" class="neural-line text-sky-400" d="M430,110 C480,110 490,52 545,52" fill="none" stroke="rgba(56,189,248,0.3)" stroke-width="2"/>
+                <path id="edge-res-bs4" class="neural-line text-sky-400" d="M430,110 C480,110 490,168 545,168" fill="none" stroke="rgba(56,189,248,0.3)" stroke-width="2"/>
+                <path id="edge-tavily-val" class="neural-line text-emerald-400" d="M575,52 C625,52 630,110 680,110" fill="none" stroke="rgba(52,211,153,0.3)" stroke-width="2"/>
+                <path id="edge-bs4-val" class="neural-line text-emerald-400" d="M575,168 C625,168 630,110 680,110" fill="none" stroke="rgba(52,211,153,0.3)" stroke-width="2"/>
+                <path id="edge-val-synth" class="neural-line text-emerald-400" d="M720,110 L805,110" fill="none" stroke="rgba(52,211,153,0.4)" stroke-width="2.2"/>
+
+                <!-- Animated Signal Packet -->
+                <circle id="svg-packet" r="5" fill="#38bdf8" opacity="0" filter="url(#glow-indigo)"></circle>
+
+                <!-- Nodes -->
+                <g class="graph-node" data-node="input">
+                  <circle cx="65" cy="110" r="20" fill="rgba(99,102,241,0.14)" stroke="#818cf8" stroke-width="1.5"/>
+                  <circle id="node-dot-input" cx="65" cy="110" r="7" fill="#818cf8"/>
+                  <text x="65" y="148" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Geist Mono">Query Input</text>
+                </g>
+
+                <g class="graph-node" data-node="orchestrator">
+                  <circle cx="235" cy="110" r="23" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.8"/>
+                  <circle id="node-dot-orchestrator" cx="235" cy="110" r="9" fill="#6366f1"/>
+                  <text x="235" y="150" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Geist Mono">Orchestrator-01</text>
+                </g>
+
+                <g class="graph-node" data-node="researcher">
+                  <circle cx="410" cy="110" r="23" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.8"/>
+                  <circle id="node-dot-researcher" cx="410" cy="110" r="9" fill="#38bdf8"/>
+                  <text x="410" y="150" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Geist Mono">Researcher-A</text>
+                </g>
+
+                <g class="graph-node" data-node="tavily">
+                  <rect x="520" y="34" width="84" height="36" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(56,189,248,0.45)" stroke-width="1.4"/>
+                  <text x="562" y="56" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="Geist Mono">Tavily API</text>
+                </g>
+
+                <g class="graph-node" data-node="bs4">
+                  <rect x="520" y="150" width="84" height="36" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(56,189,248,0.45)" stroke-width="1.4"/>
+                  <text x="562" y="172" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="Geist Mono">BS4 Scrape</text>
+                </g>
+
+                <g class="graph-node" data-node="validator">
+                  <circle cx="700" cy="110" r="23" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="1.8"/>
+                  <circle id="node-dot-validator" cx="700" cy="110" r="9" fill="#34d399"/>
+                  <text x="700" y="150" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Geist Mono">Validator-X</text>
+                </g>
+
+                <g class="graph-node" data-node="synthesis">
+                  <circle cx="820" cy="110" r="19" fill="rgba(52,211,153,0.16)" stroke="#6ee7b7" stroke-width="1.6"/>
+                  <circle id="node-dot-synthesis" cx="820" cy="110" r="7" fill="#6ee7b7"/>
+                  <text x="820" y="148" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Geist Mono">Synthesis</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Node Inspector Footer -->
+            <div id="graph-node-inspector" class="px-4 py-2.5 rounded-xl bg-slate-950/60 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                <span id="inspector-node-title" class="font-mono font-semibold text-white">Pipeline Ready</span>
+                <span id="inspector-node-desc" class="text-slate-400">Select a node above to inspect its LCEL Runnable contract.</span>
+              </div>
+              <span id="inspector-node-badge" class="text-[10px] font-mono text-sky-300 uppercase">LCEL RunnableLambda</span>
+            </div>
+          </div>
+
+          <!-- Live Terminal -->
+          <div class="liquid-card p-5 min-h-[380px] max-h-[420px] flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500/75"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/75"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/75"></span>
+                <span class="ml-1.5 text-[11px] font-mono text-slate-400 uppercase tracking-widest">System_Logs.vsh</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-copy-logs" class="text-[10px] font-mono px-2 py-1 rounded-md bg-white/5 hover:bg-white/10 text-slate-300">Copy</button>
+                <button id="btn-clear-logs" class="text-[10px] font-mono px-2 py-1 rounded-md bg-white/5 hover:bg-white/10 text-slate-300">Clear</button>
+              </div>
+            </div>
+
+            <!-- Log Filter Pills -->
+            <div class="flex items-center gap-1.5 mb-3 overflow-x-auto pb-1">
+              <button class="log-filter-btn px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-indigo-500/20 text-indigo-200 border border-indigo-400/30" data-filter="all">All</button>
+              <button class="log-filter-btn px-2.5 py-0.5 rounded-full text-[10px] font-mono text-slate-400 hover:text-white bg-white/5" data-filter="System">System</button>
+              <button class="log-filter-btn px-2.5 py-0.5 rounded-full text-[10px] font-mono text-slate-400 hover:text-white bg-white/5" data-filter="Researcher-A">Researcher</button>
+              <button class="log-filter-btn px-2.5 py-0.5 rounded-full text-[10px] font-mono text-slate-400 hover:text-white bg-white/5" data-filter="Validator-X">Validator</button>
+            </div>
+
+            <div id="system-logs"
+                 class="flex-1 overflow-y-auto font-mono text-[11px] leading-relaxed space-y-1.5 text-slate-300 pr-1">
+            </div>
+
+            <div class="pt-2 mt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-slate-500">
+              <span>SSE Stream Listener <span class="text-indigo-400 cursor">▋</span></span>
+              <span id="log-count" class="tabular-nums">0 events</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 2: AGENTS STUDIO                                                -->
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <section id="view-agents" class="hidden space-y-4 view-enter">
+        <div class="liquid-card p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Agents Studio &amp; Tool Sandbox</h2>
+            <p class="text-sm text-slate-400 mt-0.5">Customize system instructions for each LCEL agent and test web discovery tools directly.</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button id="btn-reset-prompts" class="btn-ghost px-4 py-2 text-xs font-medium">Reset Defaults</button>
+            <button id="btn-save-prompts" class="btn-primary px-5 py-2 text-xs flex items-center gap-1.5">
+              <span class="material-symbols-outlined" style="font-size:16px">save</span>
+              Save Prompts
+            </button>
+          </div>
+        </div>
+
+        <div id="agents-studio-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Live Tool Sandbox -->
+        <div class="liquid-card p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-white">Direct Tool Sandbox</h3>
+              <p class="text-xs text-slate-400">Test <code class="font-mono text-sky-300">tavily_search</code> or <code class="font-mono text-sky-300">scrape_webpage</code> in isolation before deploying a full pipeline.</p>
+            </div>
+            <span class="badge-process px-3 py-1 rounded-full text-[10px] font-mono uppercase">Live Endpoint</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <select id="sandbox-tool-select" class="glass-input px-3.5 py-2.5 text-sm font-mono">
+              <option value="tavily_search">tavily_search(query)</option>
+              <option value="scrape_webpage">scrape_webpage(url)</option>
+            </select>
+            <input id="sandbox-tool-input" type="text"
+                   class="md:col-span-2 glass-input px-4 py-2.5 text-sm"
+                   placeholder="Enter search query or https:// URL…"/>
+            <button id="btn-run-sandbox" class="btn-primary py-2.5 px-5 text-xs flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined" style="font-size:16px">science</span>
+              Execute Tool
+            </button>
+          </div>
+
+          <pre id="sandbox-output"
+               class="hidden rounded-2xl bg-slate-950/80 border border-white/10 p-4 font-mono text-xs text-slate-300 max-h-72 overflow-auto whitespace-pre-wrap"></pre>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 3: WORKFLOWS                                                    -->
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <section id="view-workflows" class="hidden space-y-4 view-enter">
+        <div class="liquid-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-2xl font-bold text-white">LCEL Workflow Topology &amp; Blueprints</h2>
+              <p class="text-sm text-slate-400 mt-0.5">Composable RunnableLambda stages with preset research strategies.</p>
+            </div>
+            <span class="metric-pill px-3.5 py-1.5 text-xs font-mono text-indigo-300">RunnableLambda(orchestrate) | research | validate</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-indigo-400/20 space-y-2">
+              <div class="text-xs font-mono text-indigo-300 uppercase">Stage 01 · Orchestrator-01</div>
+              <h4 class="text-sm font-bold text-white">Query Decomposition &amp; Budgeting</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Splits complex prompts into targeted non-overlapping search vectors based on Quick / Standard / Deep depth limits.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-sky-400/20 space-y-2">
+              <div class="text-xs font-mono text-sky-300 uppercase">Stage 02 · Researcher-A</div>
+              <h4 class="text-sm font-bold text-white">Tavily Search + BS4 Scraping</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Deduplicates discovered URLs, scores domain relevance, and scrapes full article text for quantitative precision.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-emerald-400/20 space-y-2">
+              <div class="text-xs font-mono text-emerald-300 uppercase">Stage 03 · Validator-X</div>
+              <h4 class="text-sm font-bold text-white">Triangulation &amp; Markdown Synthesis</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Cross-checks claims across scraped evidence, resolves conflicts, and streams a cited executive briefing.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preset Blueprints -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="workflow-blueprints-grid"></div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 4: INTELLIGENCE ARCHIVE                                         -->
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <section id="view-intelligence" class="hidden space-y-4 view-enter">
+        <!-- KPI Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="liquid-card p-5">
+            <div class="text-[11px] font-mono uppercase text-slate-400">Completed Missions</div>
+            <div id="kpi-missions" class="text-2xl font-bold text-white mt-1 tabular-nums">0</div>
+          </div>
+          <div class="liquid-card p-5">
+            <div class="text-[11px] font-mono uppercase text-slate-400">Sources Analyzed</div>
+            <div id="kpi-sources" class="text-2xl font-bold text-sky-300 mt-1 tabular-nums">0</div>
+          </div>
+          <div class="liquid-card p-5">
+            <div class="text-[11px] font-mono uppercase text-slate-400">Avg Synthesis Time</div>
+            <div id="kpi-latency" class="text-2xl font-bold text-indigo-300 mt-1 tabular-nums">0.00s</div>
+          </div>
+          <div class="liquid-card p-5">
+            <div class="text-[11px] font-mono uppercase text-slate-400">Active Engine</div>
+            <div id="kpi-engine" class="text-2xl font-bold text-emerald-300 mt-1 truncate">Auto</div>
+          </div>
+        </div>
+
+        <!-- Master / Detail Archive -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 min-h-[520px]">
+          <div class="liquid-card p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono">Mission Archive</h3>
+              <button id="btn-clear-missions" class="text-[11px] font-mono text-rose-300/80 hover:text-rose-200">Clear All</button>
+            </div>
+            <input id="archive-search" type="text" placeholder="Filter missions…"
+                   class="glass-input px-3.5 py-2 text-xs w-full"/>
+            <div id="archive-list" class="flex-1 space-y-2 overflow-y-auto max-h-[440px] pr-1"></div>
+          </div>
+
+          <div class="xl:col-span-2 liquid-card p-6 flex flex-col gap-4">
+            <div id="archive-detail-empty" class="flex-1 flex flex-col items-center justify-center text-center py-16 text-slate-400 space-y-2">
+              <span class="material-symbols-outlined text-indigo-400/70" style="font-size:40px">library_books</span>
+              <p class="text-sm font-medium text-slate-300">Select a mission from the archive to inspect its full briefing</p>
+              <p class="text-xs text-slate-500">Completed runs are automatically stored with their sources and execution trace.</p>
+            </div>
+
+            <div id="archive-detail-body" class="hidden flex-col gap-4 flex-1">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400 mb-1">
+                    <span id="archive-detail-meta"></span>
+                  </div>
+                  <h3 id="archive-detail-title" class="text-lg font-bold text-white"></h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="btn-archive-rerun" class="btn-primary px-3.5 py-1.5 text-xs flex items-center gap-1">
+                    <span class="material-symbols-outlined" style="font-size:14px">replay</span>
+                    Re-run
+                  </button>
+                  <button id="btn-archive-export" class="btn-ghost px-3 py-1.5 text-xs flex items-center gap-1">
+                    <span class="material-symbols-outlined" style="font-size:14px">download</span>
+                    .md
+                  </button>
+                  <button id="btn-archive-delete" class="btn-ghost px-3 py-1.5 text-xs text-rose-300">Delete</button>
+                </div>
+              </div>
+              <div id="archive-detail-report" class="report-prose overflow-y-auto max-h-[420px] pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ═══════════════ DEPLOY MISSION MODAL ═══════════════ -->
+  <div id="deploy-agent-modal"
+       class="fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 p-4">
+    <div class="glass-bright p-6 md:p-8 rounded-vision w-full max-w-xl space-y-5 relative">
+      <button id="modal-close"
+              class="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors material-symbols-outlined"
+              style="font-size:22px">close</button>
+
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-[0_0_24px_rgba(99,102,241,0.45)] border border-white/20">
+          <span class="material-symbols-outlined text-white" style="font-size:22px">bolt</span>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-white">Deploy Multi-Agent Mission</h3>
+          <p class="text-xs text-slate-400">Configure LLM routing, search depth, and verification controls.</p>
+        </div>
+      </div>
+
+      <div class="border-t border-white/10"></div>
+
+      <div class="space-y-4">
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-mono text-indigo-300/80 uppercase tracking-widest block">Research Topic / Objective</label>
+          <textarea id="modal-query" rows="3"
+                    class="w-full text-sm p-3.5 glass-input resize-none"
+                    placeholder="e.g., Compare Solid-State Battery breakthroughs in 2026 across Toyota, QuantumScape, and CATL…"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-mono text-indigo-300/80 uppercase tracking-widest block">LLM Engine</label>
+            <select id="modal-engine" class="w-full text-sm p-3 glass-input">
+              <option value="auto">Auto (Best Configured Key)</option>
+              <option value="gemini">Google Gemini 2.5 Flash</option>
+              <option value="gemini-2.5-pro">Google Gemini 2.5 Pro</option>
+              <option value="openai">OpenAI GPT-4o-mini</option>
+              <option value="gpt-4o">OpenAI GPT-4o</option>
+              <option value="demo">Simulation Mode (No Key Needed)</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-mono text-indigo-300/80 uppercase tracking-widest block">Research Depth</label>
+            <select id="modal-depth" class="w-full text-sm p-3 glass-input">
+              <option value="quick">Quick (1 query · 3 sources)</option>
+              <option value="standard" selected>Standard (2 queries · 5+ sources)</option>
+              <option value="deep">Deep (3 queries · 8+ sources)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-white/10 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-white">Deep BS4 Scraping</div>
+              <div class="text-[10px] text-slate-400">Extract full article text</div>
+            </div>
+            <input id="modal-scraping" type="checkbox" checked class="rounded bg-slate-800 border-white/20 text-indigo-500 focus:ring-indigo-500"/>
+          </label>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-white/10 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-white">Strict Citations</div>
+              <div class="text-[10px] text-slate-400">Anchor claims to [1..N]</div>
+            </div>
+            <input id="modal-citations" type="checkbox" checked class="rounded bg-slate-800 border-white/20 text-indigo-500 focus:ring-indigo-500"/>
+          </label>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px] font-mono">
+            <span class="text-indigo-300/80 uppercase tracking-widest">Synthesis Temperature</span>
+            <span id="modal-temp-label" class="text-sky-300 tabular-nums">0.20</span>
+          </div>
+          <input id="modal-temp" type="range" min="0" max="1" step="0.05" value="0.2"
+                 class="w-full accent-indigo-500 cursor-pointer"/>
+        </div>
+      </div>
+
+      <button id="modal-submit"
+              class="btn-primary w-full py-3.5 flex items-center justify-center gap-2 text-sm tracking-wide">
+        <span class="material-symbols-outlined" style="font-size:20px">rocket_launch</span>
+        Launch Multi-Agent Pipeline
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SYSTEM SETTINGS & API KEYS MODAL ═══════════════ -->
+  <div id="settings-modal"
+       class="fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 p-4">
+    <div class="glass-bright p-6 md:p-8 rounded-vision w-full max-w-lg space-y-5 relative">
+      <button id="settings-close"
+              class="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors material-symbols-outlined"
+              style="font-size:22px">close</button>
+
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-[0_0_24px_rgba(56,189,248,0.35)] border border-white/20">
+          <span class="material-symbols-outlined text-white" style="font-size:22px">key</span>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-white">System Settings &amp; API Keys</h3>
+          <p class="text-xs text-slate-400">Configure live credentials or run in Simulation Mode anytime.</p>
+        </div>
+      </div>
+
+      <div class="border-t border-white/10"></div>
+
+      <div class="space-y-3.5">
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-mono">
+            <label class="text-slate-300 uppercase">Google Gemini API Key</label>
+            <span id="status-google-text" class="text-slate-400">Not set</span>
+          </div>
+          <input id="input-google-key" type="password" class="w-full glass-input px-3.5 py-2.5 text-sm font-mono"
+                 placeholder="AIza… (leave blank to keep unchanged)"/>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-mono">
+            <label class="text-slate-300 uppercase">OpenAI API Key</label>
+            <span id="status-openai-text" class="text-slate-400">Not set</span>
+          </div>
+          <input id="input-openai-key" type="password" class="w-full glass-input px-3.5 py-2.5 text-sm font-mono"
+                 placeholder="sk-… (optional fallback)"/>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-mono">
+            <label class="text-slate-300 uppercase">Tavily Search API Key</label>
+            <span id="status-tavily-text" class="text-slate-400">Not set</span>
+          </div>
+          <input id="input-tavily-key" type="password" class="w-full glass-input px-3.5 py-2.5 text-sm font-mono"
+                 placeholder="tvly-… (required for live web search)"/>
+        </div>
+
+        <label class="flex items-center gap-2.5 pt-1 text-xs text-slate-300 cursor-pointer">
+          <input id="input-persist-env" type="checkbox" class="rounded bg-slate-800 border-white/20 text-indigo-500"/>
+          Save keys to local <code class="font-mono text-indigo-300">.env</code> file (gitignored)
+        </label>
+      </div>
+
+      <div class="flex items-center gap-3 pt-1">
+        <button id="btn-save-settings" class="btn-primary flex-1 py-3 text-sm">Save &amp; Verify</button>
+        <button id="btn-use-sim-mode" class="btn-ghost px-4 py-3 text-xs font-mono">Use Simulation Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script src="/static/js/visuals.js"></script>
+  <script src="/static/js/app.js"></script>
 </body>
 </html>
